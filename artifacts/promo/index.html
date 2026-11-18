@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="es" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Inter"; font-weight: 400; src: url("assets/inter-400.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 500; src: url("assets/inter-500.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 600; src: url("assets/inter-600.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 700; src: url("assets/inter-700.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 800; src: url("assets/inter-800.woff2") format("woff2"); }
+
+      :root {
+        --ground: #171c22;
+        --panel: #1d232a;
+        --panel-2: #262e37;
+        --line: #33404c;
+        --ink: #f1f4f3;
+        --muted: #9aa6b1;
+        --green: #06974c;
+        --green-bright: #2fd07f;
+        --blue: #4aa8ee;
+        --cyan: #19e3c6;
+        --pink: #ff71cf;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: var(--ground);
+        font-family: "Inter", sans-serif;
+        color: var(--ink);
+      }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+
+      /* Logo bands: chained logos cropped by the top and bottom edges, drifting in opposite directions */
+      #bands { position: absolute; inset: 0; opacity: 0; }
+      .band { position: absolute; left: 0; width: 1080px; height: 140px; overflow: hidden; }
+      .band.top { top: 0; }
+      .band.bottom { bottom: 0; }
+      .band .row { position: absolute; width: 2860px; height: 220px; background: url("assets/logo_v1_medium.png") repeat-x 0 0 / 220px 220px; }
+      .band.top .row { left: 0; top: -80px; }
+      .band.bottom .row { left: -1780px; top: 0; }
+
+      .scene { position: absolute; inset: 0; opacity: 0; }
+
+      .head { position: absolute; left: 80px; top: 230px; width: 920px; }
+      .kicker {
+        display: inline-block; padding: 12px 26px; border-radius: 999px;
+        font-size: 30px; font-weight: 700; letter-spacing: 0.12em;
+        color: var(--green-bright); background: rgba(6, 151, 76, 0.16);
+        border: 2px solid rgba(47, 208, 127, 0.45);
+      }
+      .headline { margin-top: 28px; font-size: 84px; line-height: 1.06; font-weight: 800; letter-spacing: -0.03em; }
+      .headline em, .big em, .q em { font-style: normal; color: var(--green-bright); }
+      .sub { position: absolute; left: 80px; width: 920px; font-size: 40px; line-height: 1.3; font-weight: 500; color: var(--muted); }
+
+      .big { font-size: 112px; line-height: 1.04; font-weight: 800; letter-spacing: -0.035em; }
+
+      /* Item card */
+      .item {
+        display: flex; gap: 24px; align-items: center; width: 100%;
+        padding: 18px; border-radius: 26px;
+        background: var(--panel); border: 2px solid var(--line);
+      }
+      .thumb {
+        position: relative; flex: none; width: 240px; height: 140px; border-radius: 16px;
+        display: flex; align-items: center; justify-content: center; font-size: 64px;
+      }
+      .thumb .dur {
+        position: absolute; right: 8px; top: 8px; padding: 3px 10px; border-radius: 8px;
+        font-size: 28px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.78);
+      }
+      .t1 { background: linear-gradient(135deg, #1e5fd8, #19e3c6); }
+      .t2 { background: linear-gradient(135deg, #0a7f43, #9be15d); }
+      .t3 { background: linear-gradient(135deg, #f76b1c, #fad961); }
+      .t4 { background: linear-gradient(135deg, #7b2ff7, #f107a3); }
+      .item .title { font-size: 32px; line-height: 1.2; font-weight: 600; }
+      .item .meta { margin-top: 12px; display: flex; align-items: center; gap: 12px; font-size: 28px; color: var(--muted); }
+      .item .meta img { width: 34px; height: 34px; object-fit: contain; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+        height: 72px; padding: 0 30px; border-radius: 16px;
+        font-size: 30px; font-weight: 600; color: var(--ink); white-space: nowrap;
+        border: 2px solid var(--line); background: var(--panel-2);
+      }
+      .btn.on { position: absolute; left: 0; top: 0; width: 100%; background: var(--green); border-color: var(--green); color: #fff; opacity: 0; }
+      .btn-wrap { position: relative; display: inline-block; }
+
+      .tap {
+        position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+        border: 7px solid #fff; background: rgba(255, 255, 255, 0.18); opacity: 0;
+      }
+
+      /* Scene 1 */
+      #s1 .tile {
+        position: absolute; width: 400px; height: 250px; border-radius: 28px; padding: 22px;
+        display: flex; align-items: flex-end; font-size: 30px; font-weight: 700; color: #fff;
+        opacity: 0;
+      }
+      #s1 .tile span { padding: 8px 16px; border-radius: 12px; background: rgba(0, 0, 0, 0.55); }
+      #s1 .big { position: absolute; left: 80px; width: 920px; top: 720px; }
+
+      /* Scene 2 */
+      #s2 .logo { position: absolute; left: 340px; top: 520px; width: 400px; height: 400px; }
+      #s2 .word { position: absolute; left: 0; width: 1080px; top: 980px; text-align: center; font-size: 132px; font-weight: 800; letter-spacing: -0.04em; }
+      #s2 .tag { position: absolute; left: 110px; width: 860px; top: 1180px; text-align: center; font-size: 50px; line-height: 1.25; font-weight: 500; color: var(--muted); }
+
+      /* Scene 3 */
+      #s3 .prov {
+        position: absolute; top: 690px; width: 170px; height: 170px; border-radius: 40px;
+        background: var(--panel); border: 2px solid var(--line);
+        display: flex; align-items: center; justify-content: center;
+      }
+      #s3 .prov img { width: 104px; height: 104px; object-fit: contain; }
+      #s3 .feed {
+        position: absolute; left: 80px; top: 930px; width: 920px; padding: 26px; border-radius: 34px;
+        background: rgba(29, 35, 42, 0.6); border: 2px solid var(--line);
+        display: flex; flex-direction: column; gap: 18px;
+      }
+      #s3 .feed h3 { font-size: 34px; font-weight: 700; margin-bottom: 4px; }
+
+      /* Scene 4 */
+      #s4 .chip {
+        position: absolute; width: 400px; height: 84px; border-radius: 999px; padding: 0 22px 0 26px;
+        display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600;
+        background: var(--panel-2); border: 2px solid var(--line); transform-origin: 0 0; white-space: nowrap;
+      }
+      #s4 .chip img { flex: none; width: 56px; height: 56px; object-fit: contain; }
+      #s4 .topic {
+        position: absolute; left: 80px; width: 920px; height: 184px; border-radius: 30px; padding: 20px 30px;
+        display: flex; align-items: flex-start; font-size: 38px; line-height: 52px; font-weight: 700;
+        background: var(--panel); border: 2px solid var(--line);
+      }
+      #s4 .topic b { margin-right: 16px; font-size: 42px; font-weight: 400; }
+
+      /* Scene 5 */
+      #s5 .search {
+        position: absolute; left: 80px; top: 620px; width: 920px; height: 100px; border-radius: 22px; padding: 0 30px;
+        display: flex; align-items: center; gap: 20px; font-size: 38px; font-weight: 500;
+        background: var(--panel); border: 2px solid var(--green-bright);
+      }
+      #s5 .search svg { flex: none; }
+      #s5 .pills { position: absolute; left: 80px; top: 752px; display: flex; gap: 18px; }
+      #s5 .pill {
+        height: 76px; padding: 0 28px; border-radius: 16px; display: flex; align-items: center;
+        font-size: 30px; font-weight: 600; background: var(--panel); border: 2px solid var(--line); white-space: nowrap;
+      }
+      #s5 .pill.hot { color: var(--green-bright); border-color: var(--green-bright); }
+      #s5 .row { position: absolute; left: 80px; width: 920px; }
+      #s5 .seen {
+        position: absolute; right: 22px; bottom: 20px; padding: 8px 20px; border-radius: 999px;
+        font-size: 28px; font-weight: 700; color: #fff; background: var(--green); opacity: 0;
+      }
+
+      /* Scene 6 */
+      #s6 .big { position: absolute; left: 80px; width: 920px; top: 620px; }
+      #s6 .strike { position: relative; display: inline-block; }
+      #s6 .strike u { position: absolute; left: -6px; right: -6px; top: 54%; height: 12px; border-radius: 6px; background: var(--pink); transform-origin: 0 50%; }
+      #s6 .dates { position: absolute; left: 80px; top: 1150px; width: 920px; }
+      #s6 .date { display: flex; align-items: center; gap: 26px; height: 110px; font-size: 40px; font-weight: 600; }
+      #s6 .date i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--green-bright); box-shadow: 0 0 0 8px rgba(47, 208, 127, 0.2); }
+      #s6 .date span { color: var(--muted); font-weight: 500; }
+      #s6 .rail { position: absolute; left: 92px; top: 1205px; width: 3px; height: 220px; background: var(--line); }
+
+      /* Scene 7 */
+      #s7 .rec { position: absolute; left: 80px; top: 610px; width: 920px; padding: 22px; border-radius: 30px; background: var(--panel); border: 2px solid var(--line); }
+      #s7 .rec .item { padding: 0; border: 0; background: none; }
+      #s7 .actions { margin-top: 22px; display: flex; gap: 18px; }
+      #s7 .curator {
+        position: absolute; left: 80px; top: 970px; width: 920px; height: 190px; padding: 0 30px; border-radius: 30px;
+        display: flex; align-items: center; gap: 26px; background: var(--panel); border: 2px solid var(--line);
+      }
+      #s7 .avatar { flex: none; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+      #s7 .curator .who { flex: 1; }
+      #s7 .curator .who strong { display: block; font-size: 38px; font-weight: 700; }
+      #s7 .curator .who span { font-size: 30px; color: var(--muted); }
+      #s7 .notif {
+        position: absolute; left: 80px; top: 1200px; width: 920px; padding: 28px 30px; border-radius: 30px;
+        display: flex; align-items: center; gap: 24px; font-size: 32px; line-height: 1.3;
+        background: #173326; border: 2px solid var(--green-bright);
+      }
+      #s7 .notif .bell { flex: none; font-size: 56px; }
+      #s7 .notif small { display: block; margin-top: 6px; font-size: 28px; color: var(--muted); }
+
+      /* Scene 8 */
+      #s8 .scope {
+        position: absolute; left: 80px; top: 610px; height: 70px; padding: 0 26px; border-radius: 999px;
+        display: flex; align-items: center; font-size: 30px; font-weight: 600;
+        background: var(--panel); border: 2px solid var(--line);
+      }
+      #s8 .bubble { position: absolute; padding: 28px 32px; border-radius: 34px; font-size: 42px; line-height: 1.3; font-weight: 500; }
+      #s8 .me { right: 80px; top: 730px; width: 780px; background: var(--green); color: #fff; border-bottom-right-radius: 8px; }
+      #s8 .dots { left: 80px; top: 960px; display: flex; gap: 14px; background: var(--panel); border: 2px solid var(--line); border-bottom-left-radius: 8px; }
+      #s8 .dots i { width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
+      #s8 .ai { left: 80px; top: 960px; width: 880px; background: var(--panel); border: 2px solid var(--line); border-bottom-left-radius: 8px; }
+      #s8 .sug { margin-top: 26px; display: flex; align-items: center; gap: 24px; font-size: 36px; line-height: 1.2; font-weight: 600; }
+      #s8 .sug .thumb { width: 210px; height: 122px; font-size: 56px; border-radius: 14px; }
+      #s8 .sug small { display: block; margin-top: 8px; font-size: 28px; font-weight: 500; color: var(--muted); }
+
+      #s8 .input {
+        position: absolute; left: 80px; top: 1500px; width: 920px; height: 104px; border-radius: 999px; padding: 0 14px 0 36px;
+        display: flex; align-items: center; justify-content: space-between; font-size: 36px; color: var(--muted);
+        background: var(--panel); border: 2px solid var(--line);
+      }
+      #s8 .input i { width: 76px; height: 76px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 40px; color: #fff; }
+
+      /* Scene 9 */
+      #s9 .badges { position: absolute; left: 0; width: 1080px; top: 330px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+      #s9 .badge {
+        height: 104px; padding: 0 44px; border-radius: 999px; display: flex; align-items: center; gap: 18px;
+        font-size: 44px; font-weight: 700; background: var(--panel); border: 2px solid var(--line);
+      }
+      #s9 .logo { position: absolute; left: 430px; top: 790px; width: 220px; height: 220px; }
+      #s9 .q { position: absolute; left: 80px; width: 920px; top: 1060px; text-align: center; font-size: 76px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+      #s9 .cta {
+        position: absolute; left: 270px; top: 1350px; width: 540px; height: 124px; border-radius: 28px;
+        display: flex; align-items: center; justify-content: center; font-size: 50px; font-weight: 700; color: #fff;
+        background: var(--green); box-shadow: 0 20px 60px rgba(6, 151, 76, 0.45);
+      }
+      #s9 .url { position: absolute; left: 0; width: 1080px; top: 1520px; text-align: center; font-size: 48px; font-weight: 600; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-byi3" id="root" data-composition-id="main" data-start="0" data-duration="47.6" data-width="1080" data-height="1920">
+      <audio data-hf-id="hf-lm0o" id="music" src="assets/music.wav" data-start="0" data-duration="47.6" data-volume="0.7" data-fade-out="1.5" data-track-index="2"></audio>
+      <div data-hf-id="hf-6wd0" id="bands" data-layout-ignore>
+        <div data-hf-id="hf-z7z9" class="band top" data-layout-allow-overflow><div data-hf-id="hf-thy4" class="row"></div></div>
+        <div data-hf-id="hf-3e3n" class="band bottom" data-layout-allow-overflow><div data-hf-id="hf-lt04" class="row"></div></div>
+      </div>
+
+      <!-- 1 · Hook -->
+      <section data-hf-id="hf-ul84" id="s1" class="scene clip" data-start="0" data-duration="4.6" data-track-index="0">
+        <div data-hf-id="hf-7hkv" class="tile t4" style="left: 60px; top: 260px"><span data-hf-id="hf-0zc5">Recomendado para ti</span></div>
+        <div data-hf-id="hf-10ee" class="tile t3" style="left: 620px; top: 420px"><span data-hf-id="hf-a1qb">Tendencias</span></div>
+        <div data-hf-id="hf-bt1k" class="tile t1" style="left: 40px; top: 1180px"><span data-hf-id="hf-72ks">Quizá te guste</span></div>
+        <div data-hf-id="hf-kxf7" class="tile t2" style="left: 600px; top: 1320px"><span data-hf-id="hf-e2xj">Sigue viendo</span></div>
+        <div data-hf-id="hf-5m88" class="tile t4" style="left: 340px; top: 1560px"><span data-hf-id="hf-spk8">Viral ahora</span></div>
+        <h1 data-hf-id="hf-49o0" id="s1-a" class="big">Las redes deciden qué ves.</h1>
+        <h1 data-hf-id="hf-pogk" id="s1-b" class="big">¿Y si lo decidieras <em data-hf-id="hf-hly1">tú</em>?</h1>
+      </section>
+
+      <!-- 2 · Logo -->
+      <section data-hf-id="hf-llk1" id="s2" class="scene clip" data-start="4.6" data-duration="3.6" data-track-index="1">
+        <img data-hf-id="hf-u0re" class="logo" src="assets/logo_v1_medium.png" alt="" />
+        <div data-hf-id="hf-e9uf" class="word">Linkurator</div>
+        <p data-hf-id="hf-2jlw" class="tag">Encuentra lo que quieres, descubre lo que te importa</p>
+      </section>
+
+      <!-- 3 · Agrega -->
+      <section data-hf-id="hf-0435" id="s3" class="scene clip" data-start="8.2" data-duration="5.4" data-track-index="0">
+        <div data-hf-id="hf-z992" class="head">
+          <span data-hf-id="hf-9de5" class="kicker">01 · AGREGA</span>
+          <h2 data-hf-id="hf-foxk" class="headline">Todo tu contenido en <em data-hf-id="hf-qlc0">un solo lugar</em></h2>
+        </div>
+        <div data-hf-id="hf-1bfj" class="prov" style="left: 131px"><img data-hf-id="hf-veav" src="assets/youtube_icon.webp" alt="" /></div>
+        <div data-hf-id="hf-6tiq" class="prov" style="left: 347px"><img data-hf-id="hf-4sm2" src="assets/spotify_icon.webp" alt="" /></div>
+        <div data-hf-id="hf-jgsa" class="prov" style="left: 563px"><img data-hf-id="hf-2n1b" src="assets/patreon_icon.webp" alt="" /></div>
+        <div data-hf-id="hf-qo21" class="prov" style="left: 779px"><img data-hf-id="hf-48bw" src="assets/rss_icon.webp" alt="" /></div>
+        <div data-hf-id="hf-v4i4" class="feed">
+          <h3 data-hf-id="hf-p2f8">Novedades de tus subscripciones</h3>
+          <div data-hf-id="hf-fubx" class="item">
+            <div data-hf-id="hf-csvl" class="thumb t1" data-layout-ignore>🔬<span data-hf-id="hf-e6s1" class="dur">18:42</span></div>
+            <div data-hf-id="hf-yeow">
+              <div data-hf-id="hf-yats" class="title">Así se ve un agujero negro por dentro</div>
+              <div data-hf-id="hf-hcsf" class="meta"><img data-hf-id="hf-y5dz" src="assets/youtube_icon.webp" alt="" />Ciencia en Breve · hace 2 horas</div>
+            </div>
+          </div>
+          <div data-hf-id="hf-f2ip" class="item">
+            <div data-hf-id="hf-i0up" class="thumb t2" data-layout-ignore>🎙️<span data-hf-id="hf-c5xc" class="dur">52:10</span></div>
+            <div data-hf-id="hf-y7yw">
+              <div data-hf-id="hf-wv3b" class="title">Ep. 84 — El mapa del mundo en 2030</div>
+              <div data-hf-id="hf-ejye" class="meta"><img data-hf-id="hf-r0u6" src="assets/spotify_icon.webp" alt="" />Mundo Abierto · hace 5 horas</div>
+            </div>
+          </div>
+          <div data-hf-id="hf-g9fs" class="item">
+            <div data-hf-id="hf-1gt8" class="thumb t3" data-layout-ignore>📝<span data-hf-id="hf-07ui" class="dur">8 min</span></div>
+            <div data-hf-id="hf-x11t">
+              <div data-hf-id="hf-chxu" class="title">Diez años escribiendo código limpio</div>
+              <div data-hf-id="hf-xrkv" class="meta"><img data-hf-id="hf-xcqs" src="assets/rss_icon.webp" alt="" />Dev Diario · hace 1 día</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · Organiza -->
+      <section data-hf-id="hf-uveh" id="s4" class="scene clip" data-start="13.6" data-duration="5.4" data-track-index="1">
+        <div data-hf-id="hf-gwvu" class="head">
+          <span data-hf-id="hf-zxp6" class="kicker">02 · ORGANIZA</span>
+          <h2 data-hf-id="hf-85kc" class="headline">Agrupa lo que sigues en <em data-hf-id="hf-1d4j">categorías</em></h2>
+        </div>
+        <div data-hf-id="hf-x1wf" class="topic" style="top: 1000px"><b data-hf-id="hf-764p">💻</b>Programación</div>
+        <div data-hf-id="hf-57pf" class="topic" style="top: 1196px"><b data-hf-id="hf-qyaq">🌍</b>Geopolítica</div>
+        <div data-hf-id="hf-hfng" class="topic" style="top: 1392px"><b data-hf-id="hf-ud6g">🍳</b>Cocina</div>
+        <div data-hf-id="hf-4dh6" class="chip" data-x="110" data-y="1084" style="left: 90px; top: 650px"><img data-hf-id="hf-xr2y" src="assets/youtube_icon.webp" alt="" />Código Limpio</div>
+        <div data-hf-id="hf-isr8" class="chip" data-x="110" data-y="1280" style="left: 560px; top: 650px"><img data-hf-id="hf-rf57" src="assets/spotify_icon.webp" alt="" />Mundo Abierto</div>
+        <div data-hf-id="hf-46hm" class="chip" data-x="110" data-y="1476" style="left: 90px; top: 760px"><img data-hf-id="hf-xcrx" src="assets/youtube_icon.webp" alt="" />Cocina Fácil</div>
+        <div data-hf-id="hf-yp93" class="chip" data-x="500" data-y="1084" style="left: 560px; top: 760px"><img data-hf-id="hf-w5tp" src="assets/rss_icon.webp" alt="" />Dev Diario</div>
+        <div data-hf-id="hf-to9h" class="chip" data-x="500" data-y="1280" style="left: 90px; top: 870px"><img data-hf-id="hf-04x4" src="assets/youtube_icon.webp" alt="" />El Mapa Global</div>
+        <div data-hf-id="hf-esw0" class="chip" data-x="500" data-y="1476" style="left: 560px; top: 870px"><img data-hf-id="hf-zqm3" src="assets/youtube_icon.webp" alt="" />Recetas en 10</div>
+      </section>
+
+      <!-- 5 · Filtra -->
+      <section data-hf-id="hf-hfjg" id="s5" class="scene clip" data-start="19" data-duration="6.2" data-track-index="0">
+        <div data-hf-id="hf-hb6v" class="head">
+          <span data-hf-id="hf-sgxm" class="kicker">03 · FILTRA</span>
+          <h2 data-hf-id="hf-h3rl" class="headline">Encuentra justo lo que <em data-hf-id="hf-1tyk">buscas</em></h2>
+        </div>
+        <div data-hf-id="hf-y62s" class="search">
+          <svg data-hf-id="hf-yrvm" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#9aa6b1" stroke-width="2.4" stroke-linecap="round"><circle data-hf-id="hf-r9ft" cx="11" cy="11" r="7" /><path data-hf-id="hf-t147" d="M20 20l-3.6-3.6" /></svg>
+          <span data-hf-id="hf-jk7q" id="typed"></span>
+        </div>
+        <div data-hf-id="hf-c9cw" class="pills">
+          <div data-hf-id="hf-egnm" class="pill hot">Duración: ≥ 6 min</div>
+          <div data-hf-id="hf-kzew" class="pill hot">No visto</div>
+          <div data-hf-id="hf-dxmw" class="pill">Fuentes 24/24</div>
+        </div>
+        <div data-hf-id="hf-kpwd" class="row item" id="r1" style="top: 880px">
+          <div data-hf-id="hf-317o" class="thumb t1" data-layout-ignore>🤖<span data-hf-id="hf-4yc5" class="dur">24:05</span></div>
+          <div data-hf-id="hf-xfcu">
+            <div data-hf-id="hf-873y" class="title">Inteligencia artificial: qué ha cambiado este año</div>
+            <div data-hf-id="hf-836o" class="meta"><img data-hf-id="hf-zcb2" src="assets/youtube_icon.webp" alt="" />Ciencia en Breve · hace 3 horas</div>
+          </div>
+          <span data-hf-id="hf-s1mq" class="seen">✓ Visto</span>
+        </div>
+        <div data-hf-id="hf-bjcn" class="row item" id="r2" style="top: 1080px">
+          <div data-hf-id="hf-c1hc" class="thumb t4" data-layout-ignore>⚡<span data-hf-id="hf-3kh9" class="dur">0:58</span></div>
+          <div data-hf-id="hf-w8fr">
+            <div data-hf-id="hf-bzp0" class="title">La inteligencia artificial en 60 segundos</div>
+            <div data-hf-id="hf-bbyl" class="meta"><img data-hf-id="hf-yy01" src="assets/youtube_icon.webp" alt="" />Código Limpio · hace 6 horas</div>
+          </div>
+        </div>
+        <div data-hf-id="hf-gfv4" class="row item" id="r3" style="top: 1280px">
+          <div data-hf-id="hf-9d3q" class="thumb t2" data-layout-ignore>🎧<span data-hf-id="hf-lzs3" class="dur">1:12:30</span></div>
+          <div data-hf-id="hf-wmqs">
+            <div data-hf-id="hf-vy7c" class="title">Inteligencia artificial y geopolítica, a fondo</div>
+            <div data-hf-id="hf-znch" class="meta"><img data-hf-id="hf-rtg8" src="assets/spotify_icon.webp" alt="" />Mundo Abierto · hace 1 día</div>
+          </div>
+        </div>
+        <div data-hf-id="hf-nwvs" class="tap" id="tap5" style="left: 900px; top: 1020px"></div>
+        <p data-hf-id="hf-sd53" class="sub" style="top: 1500px">Por palabras, por duración o por lo ya visto.</p>
+      </section>
+
+      <!-- 6 · Sin algoritmos -->
+      <section data-hf-id="hf-bgr8" id="s6" class="scene clip" data-start="25.2" data-duration="3.8" data-track-index="1">
+        <h1 data-hf-id="hf-hgbw" class="big">Sin <span data-hf-id="hf-3sok" class="strike">algoritmos<u data-hf-id="hf-w5wo"></u></span>.<br data-hf-id="hf-x5px" /><em data-hf-id="hf-tp3w">Solo lo que tú sigues.</em></h1>
+        <div data-hf-id="hf-qzq8" class="rail"></div>
+        <div data-hf-id="hf-84yv" class="dates">
+          <div data-hf-id="hf-nhv4" class="date"><i data-hf-id="hf-wt6k"></i>Hoy <span data-hf-id="hf-prxl">· lo más reciente primero</span></div>
+          <div data-hf-id="hf-1kj1" class="date"><i data-hf-id="hf-zeb8"></i>Ayer</div>
+          <div data-hf-id="hf-8h8g" class="date"><i data-hf-id="hf-y7e5"></i>Hace 2 días</div>
+        </div>
+      </section>
+
+      <!-- 7 · Comparte -->
+      <section data-hf-id="hf-mgpz" id="s7" class="scene clip" data-start="29" data-duration="6.4" data-track-index="0">
+        <div data-hf-id="hf-hphw" class="head">
+          <span data-hf-id="hf-74ee" class="kicker">04 · COMPARTE</span>
+          <h2 data-hf-id="hf-bda5" class="headline">Recomienda y sigue a <em data-hf-id="hf-9qc3">curadores</em></h2>
+        </div>
+        <div data-hf-id="hf-0abm" class="rec">
+          <div data-hf-id="hf-fv4r" class="item">
+            <div data-hf-id="hf-ew55" class="thumb t3" data-layout-ignore>🍕<span data-hf-id="hf-b07l" class="dur">14:20</span></div>
+            <div data-hf-id="hf-vftp">
+              <div data-hf-id="hf-z3rd" class="title">La masa de pizza perfecta, paso a paso</div>
+              <div data-hf-id="hf-5mgk" class="meta"><img data-hf-id="hf-1q58" src="assets/youtube_icon.webp" alt="" />Cocina Fácil · hace 4 horas</div>
+            </div>
+          </div>
+          <div data-hf-id="hf-zgc1" class="actions">
+            <span data-hf-id="hf-55ka" class="btn-wrap" data-layout-allow-overlap><span data-hf-id="hf-a2j2" class="btn" style="width: 340px">👍 Recomendar</span><span data-hf-id="hf-324x" class="btn on" id="rec-on">👍 Recomendado</span></span>
+            <span data-hf-id="hf-2xdt" class="btn">✓ Marcar visto</span>
+          </div>
+        </div>
+        <div data-hf-id="hf-nlr6" class="curator">
+          <img data-hf-id="hf-yrql" class="avatar" src="assets/frantracer.jpg" alt="" />
+          <div data-hf-id="hf-xhzk" class="who"><strong data-hf-id="hf-ymyo">Fran Trapero</strong><span data-hf-id="hf-fc7p">@frantracer</span></div>
+          <span data-hf-id="hf-unn2" class="btn-wrap" data-layout-allow-overlap><span data-hf-id="hf-7n3o" class="btn" style="width: 220px">Seguir</span><span data-hf-id="hf-rqa4" class="btn on" id="fol-on">Siguiendo</span></span>
+        </div>
+        <div data-hf-id="hf-rocm" class="notif">
+          <span data-hf-id="hf-34jv" class="bell">🔔</span>
+          <div data-hf-id="hf-hffj"><b data-hf-id="hf-po83">Fran Trapero</b> recomendó un vídeo de tus subscripciones<small data-hf-id="hf-n8cq">Notificaciones · ahora</small></div>
+        </div>
+        <div data-hf-id="hf-wnns" class="tap" id="tap7a" style="left: 240px; top: 838px"></div>
+        <div data-hf-id="hf-1h0y" class="tap" id="tap7b" style="left: 860px; top: 1065px"></div>
+        <p data-hf-id="hf-r7kg" class="sub" style="top: 1430px">Comparte tus categorías y recomendaciones con un enlace.</p>
+      </section>
+
+      <!-- 8 · Asistente IA -->
+      <section data-hf-id="hf-r4g8" id="s8" class="scene clip" data-start="35.4" data-duration="6.6" data-track-index="1">
+        <div data-hf-id="hf-i3sx" class="head">
+          <span data-hf-id="hf-ngc6" class="kicker">05 · ASISTENTE IA</span>
+          <h2 data-hf-id="hf-xugm" class="headline">Pregúntale a <em data-hf-id="hf-3xv3">tu contenido</em></h2>
+        </div>
+        <div data-hf-id="hf-3y4i" class="scope">Alcance del chat: 💻 Programación</div>
+        <div data-hf-id="hf-xm0s" class="bubble me">Recomiéndame algunos vídeos de mis categorías</div>
+        <div data-hf-id="hf-tzgy" class="bubble dots"><i data-hf-id="hf-ylp6"></i><i data-hf-id="hf-0l8b"></i><i data-hf-id="hf-0zjc"></i></div>
+        <div data-hf-id="hf-msmx" class="bubble ai">
+          Aquí tienes lo mejor de esta semana:
+          <div data-hf-id="hf-1ihf" class="sug"><div data-hf-id="hf-f6h5" class="thumb t1" data-layout-ignore>🧩</div><div data-hf-id="hf-co04">Patrones de diseño que sí uso<small data-hf-id="hf-cq56">Código Limpio · 21:14</small></div></div>
+          <div data-hf-id="hf-4qpf" class="sug"><div data-hf-id="hf-tk3g" class="thumb t4" data-layout-ignore>🚀</div><div data-hf-id="hf-ut6f">De cero a producción en un día<small data-hf-id="hf-izjg">Dev Diario · 35:02</small></div></div>
+        </div>
+        <div data-hf-id="hf-zkhu" class="input" data-layout-ignore>Escribe tu mensaje...<i data-hf-id="hf-aajb">↑</i></div>
+      </section>
+
+      <!-- 9 · CTA -->
+      <section data-hf-id="hf-xz1p" id="s9" class="scene clip" data-start="42" data-duration="5.6" data-track-index="0">
+        <div data-hf-id="hf-1bhc" class="badges">
+          <div data-hf-id="hf-6b12" class="badge">✅ 100% gratis</div>
+          <div data-hf-id="hf-cfxo" class="badge">🔓 Código abierto</div>
+          <div data-hf-id="hf-yfl1" class="badge">📱 Instalable en tu móvil</div>
+        </div>
+        <img data-hf-id="hf-guwu" class="logo" src="assets/logo_v1_medium.png" alt="" />
+        <h2 data-hf-id="hf-z5kt" class="q">¿Quieres ver tu contenido <em data-hf-id="hf-piud">a tu manera</em>?</h2>
+        <div data-hf-id="hf-n5i9" class="cta">Empieza gratis</div>
+        <div data-hf-id="hf-hcu3" class="url">linkurator.com</div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const $ = (s) => gsap.utils.toArray(s);
+
+      const sceneInOut = (id, start, duration) => {
+        tl.to(id, { opacity: 1, duration: 0.35, ease: "power2.out" }, start);
+        tl.to(id, { opacity: 0, duration: 0.3, ease: "power2.in" }, start + duration - 0.3);
+      };
+      const rise = (sel, at, opts = {}) => {
+        gsap.set(sel, { opacity: 0, y: opts.y ?? 50 });
+        tl.to(sel, { opacity: 1, y: 0, duration: opts.duration ?? 0.5, ease: "power3.out", stagger: opts.stagger ?? 0 }, at);
+      };
+      const pop = (sel, at, opts = {}) => {
+        gsap.set(sel, { opacity: 0, scale: 0.6 });
+        tl.to(sel, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)", stagger: opts.stagger ?? 0 }, at);
+      };
+      const tap = (sel, at) => {
+        gsap.set(sel, { scale: 0.4 });
+        tl.to(sel, { opacity: 1, scale: 0.8, duration: 0.15, ease: "power2.out" }, at);
+        tl.to(sel, { opacity: 0, scale: 1.5, duration: 0.35, ease: "power2.out" }, at + 0.15);
+      };
+
+      // Logo bands: constant drift for the whole film; hidden in the hook, full colour on the
+      // brand and statement scenes, dimmed behind the interface scenes.
+      const BAND_DIM = 0.25;
+      tl.to(".band.top .row", { x: -1666, duration: 47.6, ease: "none" }, 0);
+      tl.to(".band.bottom .row", { x: 1666, duration: 47.6, ease: "none" }, 0);
+      gsap.set(".band.top", { y: -140 });
+      gsap.set(".band.bottom", { y: 140 });
+      tl.to(".band", { y: 0, duration: 0.7, ease: "power3.out" }, 2.5);
+      tl.to("#bands", { opacity: 1, duration: 0.4, ease: "power2.out" }, 2.5);
+      tl.to("#bands", { opacity: BAND_DIM, duration: 0.5, ease: "power2.inOut" }, 8.2);
+      tl.to("#bands", { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 25.2);
+      tl.to("#bands", { opacity: BAND_DIM, duration: 0.5, ease: "power2.inOut" }, 29);
+      tl.to("#bands", { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 42);
+
+      // 1 · Hook (headline is already on screen at frame 0: it is the thumbnail)
+      gsap.set("#s1", { opacity: 1 });
+      tl.to("#s1", { opacity: 0, duration: 0.3, ease: "power2.in" }, 4.3);
+      gsap.set("#s1 .tile", { opacity: 0, y: 160 });
+      tl.to("#s1 .tile", { opacity: 0.45, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.1 }, 0.05);
+      tl.to("#s1 .tile", { y: -120, duration: 1.2, ease: "none" }, 0.95);
+      tl.to("#s1-a", { opacity: 0, y: -40, duration: 0.3, ease: "power2.in" }, 2.15);
+      tl.to("#s1 .tile", { opacity: 0, scale: 0.7, duration: 0.4, ease: "power2.in", stagger: 0.05 }, 2.15);
+      rise("#s1-b", 2.5);
+
+      // 2 · Logo
+      sceneInOut("#s2", 4.6, 3.6);
+      gsap.set("#s2 .logo", { opacity: 0, scale: 0.3, rotation: -120 });
+      tl.to("#s2 .logo", { opacity: 1, scale: 1, rotation: 0, duration: 0.9, ease: "back.out(1.4)" }, 4.7);
+      rise("#s2 .word", 5.25);
+      rise("#s2 .tag", 5.6);
+
+      // 3 · Agrega
+      sceneInOut("#s3", 8.2, 5.4);
+      rise("#s3 .head", 8.3);
+      pop("#s3 .prov", 8.7, { stagger: 0.12 });
+      rise("#s3 .feed", 9.6, { y: 80 });
+      $("#s3 .prov").forEach((el, i) => {
+        tl.to(el, { x: (1.5 - i) * 150, y: 230, scale: 0.25, opacity: 0, duration: 0.55, ease: "power2.in" }, 9.9 + i * 0.1);
+      });
+      rise("#s3 .feed .item", 10.25, { stagger: 0.28, y: 60 });
+
+      // 4 · Organiza
+      sceneInOut("#s4", 13.6, 5.4);
+      rise("#s4 .head", 13.7);
+      pop("#s4 .chip", 14.1, { stagger: 0.08 });
+      rise("#s4 .topic", 14.9, { stagger: 0.15, y: 60 });
+      $("#s4 .chip").forEach((el, i) => {
+        const dx = Number(el.dataset.x) - parseFloat(el.style.left);
+        const dy = Number(el.dataset.y) - parseFloat(el.style.top);
+        tl.to(el, { x: dx, y: dy, scale: 0.9, duration: 0.7, ease: "power3.inOut" }, 15.6 + i * 0.2);
+      });
+
+      // 5 · Filtra
+      const t5 = 19;
+      sceneInOut("#s5", t5, 6.2);
+      rise("#s5 .head", t5 + 0.1);
+      rise("#s5 .search", t5 + 0.4);
+      rise("#s5 .row", t5 + 0.5, { stagger: 0.1 });
+      const typed = document.getElementById("typed");
+      "inteligencia artificial".split("").forEach((ch) => {
+        const s = document.createElement("span");
+        s.textContent = ch === " " ? "\u00a0" : ch;
+        s.style.opacity = "0";
+        typed.appendChild(s);
+      });
+      tl.to("#typed span", { opacity: 1, duration: 0.01, stagger: 0.04 }, t5 + 0.9);
+      pop("#s5 .pill", t5 + 1.9, { stagger: 0.15 });
+      tl.to("#r2", { opacity: 0, x: 200, duration: 0.4, ease: "power2.in" }, t5 + 2.4);
+      tl.to("#r3", { y: -200, duration: 0.5, ease: "power3.inOut" }, t5 + 2.7);
+      rise("#s5 .sub", t5 + 2.9);
+      tap("#tap5", t5 + 3.6);
+      gsap.set("#s5 .seen", { scale: 0.5 });
+      tl.to("#s5 .seen", { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, t5 + 3.8);
+
+      // 6 · Sin algoritmos
+      const t6 = 25.2;
+      sceneInOut("#s6", t6, 3.8);
+      rise("#s6 .big", t6 + 0.1);
+      gsap.set("#s6 .strike u", { scaleX: 0 });
+      tl.to("#s6 .strike u", { scaleX: 1, duration: 0.4, ease: "power3.out" }, t6 + 0.8);
+      gsap.set("#s6 .rail", { scaleY: 0, transformOrigin: "50% 0" });
+      tl.to("#s6 .rail", { scaleY: 1, duration: 0.8, ease: "power2.out" }, t6 + 1.3);
+      rise("#s6 .date", t6 + 1.3, { stagger: 0.25, y: 30 });
+
+      // 7 · Comparte
+      const t7 = 29;
+      sceneInOut("#s7", t7, 6.4);
+      rise("#s7 .head", t7 + 0.1);
+      rise("#s7 .rec", t7 + 0.4);
+      tap("#tap7a", t7 + 1.1);
+      tl.to("#rec-on", { opacity: 1, duration: 0.15 }, t7 + 1.25);
+      rise("#s7 .curator", t7 + 1.6);
+      tap("#tap7b", t7 + 2.2);
+      tl.to("#fol-on", { opacity: 1, duration: 0.15 }, t7 + 2.35);
+      gsap.set("#s7 .notif", { opacity: 0, y: -40, scale: 0.92 });
+      tl.to("#s7 .notif", { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, t7 + 2.7);
+      tl.to("#s7 .bell", { rotation: 18, duration: 0.1, yoyo: true, repeat: 5, ease: "sine.inOut" }, t7 + 3.0);
+      rise("#s7 .sub", t7 + 3.1);
+
+      // 8 · Asistente IA
+      const t8 = 35.4;
+      sceneInOut("#s8", t8, 6.6);
+      rise("#s8 .head", t8 + 0.1);
+      rise("#s8 .scope", t8 + 0.4);
+      rise("#s8 .input", t8 + 0.4);
+      gsap.set("#s8 .me", { opacity: 0, scale: 0.8, transformOrigin: "100% 100%" });
+      tl.to("#s8 .me", { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, t8 + 0.7);
+      gsap.set("#s8 .dots", { opacity: 0 });
+      tl.to("#s8 .dots", { opacity: 1, duration: 0.2 }, t8 + 1.2);
+      tl.to("#s8 .dots i", { y: -12, duration: 0.2, yoyo: true, repeat: 3, stagger: 0.12, ease: "sine.inOut" }, t8 + 1.3);
+      tl.to("#s8 .dots", { opacity: 0, duration: 0.15 }, t8 + 2.0);
+      gsap.set("#s8 .ai", { opacity: 0, scale: 0.8, transformOrigin: "0 0" });
+      tl.to("#s8 .ai", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)" }, t8 + 2.1);
+      rise("#s8 .sug", t8 + 2.4, { stagger: 0.25, y: 30 });
+
+      // 9 · CTA
+      const t9 = 42;
+      tl.to("#s9", { opacity: 1, duration: 0.35, ease: "power2.out" }, t9);
+      pop("#s9 .badge", t9 + 0.2, { stagger: 0.25 });
+      gsap.set("#s9 .logo", { opacity: 0, scale: 0.4, rotation: -90 });
+      tl.to("#s9 .logo", { opacity: 1, scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)" }, t9 + 1.2);
+      rise("#s9 .q", t9 + 1.6);
+      pop("#s9 .cta", t9 + 2.3);
+      tl.to("#s9 .cta", { scale: 1.06, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" }, t9 + 2.9);
+      rise("#s9 .url", t9 + 2.7);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
