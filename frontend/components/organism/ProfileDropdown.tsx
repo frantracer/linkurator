@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 import Avatar from "../atoms/Avatar";
 import Dropdown from "../atoms/Dropdown";
 import {MenuItem} from "../atoms/MenuItem";
-import {BellIcon, LogoutIcon, ProfileIcon, SettingsIcon, ThumbsUpIcon} from "../atoms/Icons";
+import {BellIcon, LogoutIcon, ProfileIcon, SettingsIcon, ShieldIcon, ThumbsUpIcon} from "../atoms/Icons";
 import Divider from "../atoms/Divider";
 import {configuration, paths} from "../../configuration";
 import {Profile} from "../../services/profileService";
@@ -85,6 +85,14 @@ const ProfileDropdown = (
             {t("settings")}
           </div>
         </MenuItem>
+        {profile.is_admin && (
+          <MenuItem onClick={() => router.push(paths.ADMIN)}>
+            <div className="flex flex-row items-center gap-2">
+              <ShieldIcon/>
+              {t("administration")}
+            </div>
+          </MenuItem>
+        )}
         <Divider/>
         <MenuItem onClick={() => window.open(configuration.LOGOUT_URL, '_self')}>
           <div className="flex flex-row items-center gap-2">

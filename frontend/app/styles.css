@@ -57,6 +57,13 @@ dialog.modal[open] {
     transition-property: transform, opacity;
 }
 
+/* DaisyUI reserves a scrollbar gutter on the page while a modal is open, but pages scroll inside their own
+   containers, so on desktop the gutter shows up as an empty scrollbar. Its selector outranks this file,
+   hence !important. */
+:root:has(dialog.modal[open]) {
+    scrollbar-gutter: auto !important;
+}
+
 :focus-visible {
     outline: 2px solid oklch(var(--p));
     outline-offset: 2px;

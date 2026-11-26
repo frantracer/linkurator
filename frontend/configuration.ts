@@ -34,6 +34,9 @@ const CHATS_URL = `${API_BASE_URL}/chats`;
 const NOTIFICATIONS_URL = `${API_BASE_URL}/notifications/`;
 const NOTIFICATIONS_UNREAD_COUNT_URL = `${API_BASE_URL}/notifications/unread/count`;
 const NOTIFICATIONS_READ_URL = `${API_BASE_URL}/notifications/read`;
+const ADMIN_STATISTICS_URL = `${API_BASE_URL}/admin/statistics`;
+const ADMIN_USERS_URL = `${API_BASE_URL}/admin/users`;
+const ADMIN_ADMINS_URL = `${API_BASE_URL}/admin/admins`;
 
 const configuration = {
   SUBSCRIPTIONS_URL,
@@ -64,7 +67,10 @@ const configuration = {
   CHATS_URL,
   NOTIFICATIONS_URL,
   NOTIFICATIONS_UNREAD_COUNT_URL,
-  NOTIFICATIONS_READ_URL
+  NOTIFICATIONS_READ_URL,
+  ADMIN_STATISTICS_URL,
+  ADMIN_USERS_URL,
+  ADMIN_ADMINS_URL
 };
 
 const paths = {
@@ -80,6 +86,7 @@ const paths = {
   CHATS: '/chats',
   SETTINGS: '/settings',
   NOTIFICATIONS: '/notifications',
+  ADMIN: '/admin',
   FORGOT_PASSWORD: '/login/forgot-password',
   REGISTER_EMAIL_SENT: '/register/email-sent',
   REGISTER_VALIDATE: '/register/validate',

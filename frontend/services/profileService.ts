@@ -8,6 +8,7 @@ export type Profile = {
   username: string
   avatar_url: string
   email: string
+  is_admin: boolean
 }
 
 type RegisterResponse = {
