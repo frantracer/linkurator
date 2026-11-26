@@ -63,7 +63,7 @@ class RegisterUserHandler:
                 first_name=first_name,
                 last_name=last_name,
                 username=username)
-            await self.user_repository.add(user)
+            await self.user_repository.register(user)
 
             await self.event_bus.publish(UserRegisteredEvent.new(user_id=user.uuid))
 

@@ -3,6 +3,7 @@ from uuid import UUID
 
 import pytest
 
+from linkurator_core.domain.common.exceptions import UserIsNotAdminError
 from linkurator_core.domain.common.mock_factory import mock_user
 from linkurator_core.domain.users.user import User, Username
 
@@ -132,3 +133,12 @@ def test_user_can_favorite_multiple_topics() -> None:
 
     user.unfavorite_topic(topic_id=topic_id_1)
     assert user.get_favorite_topics() == {topic_id_2}
+
+
+def test_admin_passes_the_admin_check() -> None:
+    mock_user(is_admin=True).ensure_is_admin()
+
+
+def test_regular_user_fails_the_admin_check() -> None:
+    with pytest.raises(UserIsNotAdminError):
+        mock_user(is_admin=False).ensure_is_admin()

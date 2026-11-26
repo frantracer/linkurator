@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass
+from uuid import UUID
 
 from linkurator_core.domain.items.item_repository import ItemRepository
 from linkurator_core.domain.subscriptions.subscription_repository import (
@@ -47,7 +48,10 @@ class GetPlatformStatisticsHandler:
         self.item_repository = item_repository
         self.subscription_services = subscription_services
 
-    async def handle(self) -> PlatformStatistics:
+    async def handle(self, admin_id: UUID | None) -> PlatformStatistics:
+        if admin_id is not None:
+            await self.user_repository.ensure_admin(admin_id)
+
         provider_names = [service.provider_name() for service in self.subscription_services]
 
         user_results = await asyncio.gather(

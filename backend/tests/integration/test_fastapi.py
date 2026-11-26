@@ -6,6 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.status import HTTP_400_BAD_REQUEST
 
+from linkurator_core.application.admin.get_admins_handler import GetAdminsHandler
+from linkurator_core.application.admin.grant_admin_handler import GrantAdminHandler
+from linkurator_core.application.admin.revoke_admin_handler import RevokeAdminHandler
+from linkurator_core.application.admin.search_users_handler import SearchUsersHandler
 from linkurator_core.application.auth.validate_session_token import ValidateTokenHandler
 from linkurator_core.application.chats.get_chat_handler import EnrichedChat, EnrichedChatMessage, GetChatHandler
 from linkurator_core.application.chats.get_user_chats_handler import GetUserChatsHandler
@@ -26,6 +30,13 @@ from linkurator_core.application.notifications.get_user_notifications_handler im
 from linkurator_core.application.notifications.mark_all_notifications_as_read_handler import (
     MarkAllNotificationsAsReadHandler,
 )
+from linkurator_core.application.statistics.get_platform_statistics import (
+    GetPlatformStatisticsHandler,
+    ItemsPlatformStatistics,
+    PlatformStatistics,
+    SubscriptionsPlatformStatistics,
+    UserPlatformStatistics,
+)
 from linkurator_core.application.subscriptions.import_opml_subscriptions_handler import ImportOpmlResult
 from linkurator_core.application.topics.get_curator_suggestions_handler import (
     GetCuratorSuggestionsHandler,
@@ -42,9 +53,11 @@ from linkurator_core.application.users.get_user_profile_handler import GetUserPr
 from linkurator_core.domain.chats.chat import ChatScope
 from linkurator_core.domain.common import utils
 from linkurator_core.domain.common.exceptions import (
+    LastAdminError,
     SpotifyAllowlistUnavailableError,
     SubscriptionNotFoundError,
     TopicNotFoundError,
+    UserIsNotAdminError,
     UsernameAlreadyInUseError,
     UserNotFoundError,
 )
@@ -62,6 +75,7 @@ from linkurator_core.domain.topics.subscription_suggestions import SubscriptionS
 from linkurator_core.domain.users.session import Session
 from linkurator_core.domain.users.user import User, Username
 from linkurator_core.infrastructure.fastapi.create_app import Handlers, create_app_from_handlers
+from linkurator_core.infrastructure.fastapi.routers.authentication import check_basic_auth
 
 USER_UUID = uuid.UUID("8efe1fe3-906d-4aa4-8fbe-b47810c197d8")
 
@@ -140,6 +154,10 @@ def dummy_handlers() -> Handlers:
         get_user_notifications_handler=AsyncMock(),
         count_unread_notifications_handler=AsyncMock(),
         mark_all_notifications_as_read_handler=AsyncMock(),
+        search_users_handler=AsyncMock(),
+        get_admins_handler=AsyncMock(),
+        grant_admin_handler=AsyncMock(),
+        revoke_admin_handler=AsyncMock(),
     )
 
 
@@ -1206,3 +1224,164 @@ def test_sync_youtube_auth_redirects_with_the_number_of_imported_subscriptions(h
     assert response.status_code == 307
     assert response.headers["location"] == "https://linkurator.com/subs?a=b&imported_subscriptions=5"
     update_handler.handle.assert_called_once_with(user_id=USER_UUID, access_token="access_token")
+
+
+def test_user_profile_includes_whether_the_user_is_admin(handlers: Handlers) -> None:
+    get_user_profile_handler = AsyncMock(spec=GetUserProfileHandler)
+    get_user_profile_handler.handle.return_value = mock_user(uuid=USER_UUID, is_admin=True)
+    handlers.get_user_profile_handler = get_user_profile_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.get("/profile")
+
+    assert response.status_code == 200
+    assert response.json()["is_admin"] is True
+
+
+def test_admin_statistics_are_returned_to_admins(handlers: Handlers) -> None:
+    get_platform_statistics_handler = AsyncMock(spec=GetPlatformStatisticsHandler)
+    get_platform_statistics_handler.handle.return_value = PlatformStatistics(
+        users=UserPlatformStatistics(registered=3, active=1),
+        subscriptions=SubscriptionsPlatformStatistics(total=4, per_provider={"youtube": 4}),
+        items=ItemsPlatformStatistics(total=10, per_provider={"youtube": 10}),
+    )
+    handlers.get_platform_statistics = get_platform_statistics_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.get("/admin/statistics")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "users": {"registered": 3, "active": 1},
+        "subscriptions": {"total": 4, "per_provider": {"youtube": 4}},
+        "items": {"total": 10, "per_provider": {"youtube": 10}},
+    }
+    get_platform_statistics_handler.handle.assert_called_once_with(admin_id=USER_UUID)
+
+
+def test_statistics_with_the_api_credentials_do_not_require_an_admin(handlers: Handlers) -> None:
+    get_platform_statistics_handler = AsyncMock(spec=GetPlatformStatisticsHandler)
+    get_platform_statistics_handler.handle.return_value = PlatformStatistics(
+        users=UserPlatformStatistics(registered=3, active=1),
+        subscriptions=SubscriptionsPlatformStatistics(total=4, per_provider={"youtube": 4}),
+        items=ItemsPlatformStatistics(total=10, per_provider={"youtube": 10}),
+    )
+    handlers.get_platform_statistics = get_platform_statistics_handler
+    app = create_app_from_handlers(handlers)
+    app.dependency_overrides[check_basic_auth] = lambda: None
+    client = TestClient(app)
+
+    response = client.get("/statistics")
+
+    assert response.status_code == 200
+    get_platform_statistics_handler.handle.assert_called_once_with(admin_id=None)
+
+
+def test_admin_endpoints_return_403_to_non_admins(handlers: Handlers) -> None:
+    handlers.get_platform_statistics = AsyncMock(spec=GetPlatformStatisticsHandler)
+    handlers.get_platform_statistics.handle.side_effect = UserIsNotAdminError()
+    handlers.search_users_handler = AsyncMock(spec=SearchUsersHandler)
+    handlers.search_users_handler.handle.side_effect = UserIsNotAdminError()
+    handlers.get_admins_handler = AsyncMock(spec=GetAdminsHandler)
+    handlers.get_admins_handler.handle.side_effect = UserIsNotAdminError()
+    handlers.grant_admin_handler = AsyncMock(spec=GrantAdminHandler)
+    handlers.grant_admin_handler.handle.side_effect = UserIsNotAdminError()
+    handlers.revoke_admin_handler = AsyncMock(spec=RevokeAdminHandler)
+    handlers.revoke_admin_handler.handle.side_effect = UserIsNotAdminError()
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    assert client.get("/admin/statistics").status_code == 403
+    assert client.get("/admin/users?username=john").status_code == 403
+    assert client.get("/admin/admins").status_code == 403
+    assert client.post(f"/admin/admins/{uuid.uuid4()}").status_code == 403
+    assert client.delete(f"/admin/admins/{uuid.uuid4()}").status_code == 403
+
+
+def test_admin_endpoints_without_authentication_return_401(handlers: Handlers) -> None:
+    client = TestClient(create_app_from_handlers(handlers))
+
+    assert client.get("/admin/statistics").status_code == 401
+    assert client.get("/admin/users?username=john").status_code == 401
+    assert client.get("/admin/admins").status_code == 401
+    assert client.post(f"/admin/admins/{uuid.uuid4()}").status_code == 401
+    assert client.delete(f"/admin/admins/{uuid.uuid4()}").status_code == 401
+
+
+def test_admin_searches_users(handlers: Handlers) -> None:
+    found_user = mock_user(username=Username("john"))
+    search_users_handler = AsyncMock(spec=SearchUsersHandler)
+    search_users_handler.handle.return_value = [found_user]
+    handlers.search_users_handler = search_users_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.get("/admin/users?username=jo")
+
+    assert response.status_code == 200
+    assert [user["uuid"] for user in response.json()] == [str(found_user.uuid)]
+    assert response.json()[0]["is_admin"] is False
+    search_users_handler.handle.assert_called_once_with(admin_id=USER_UUID, username_part="jo")
+
+
+def test_admin_gets_the_admins(handlers: Handlers) -> None:
+    admin = mock_user(uuid=USER_UUID, is_admin=True)
+    get_admins_handler = AsyncMock(spec=GetAdminsHandler)
+    get_admins_handler.handle.return_value = [admin]
+    handlers.get_admins_handler = get_admins_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.get("/admin/admins")
+
+    assert response.status_code == 200
+    assert [user["uuid"] for user in response.json()] == [str(USER_UUID)]
+    assert response.json()[0]["is_admin"] is True
+
+
+def test_admin_grants_admin_to_a_user(handlers: Handlers) -> None:
+    user_id = uuid.uuid4()
+    grant_admin_handler = AsyncMock(spec=GrantAdminHandler)
+    handlers.grant_admin_handler = grant_admin_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.post(f"/admin/admins/{user_id}")
+
+    assert response.status_code == 204
+    grant_admin_handler.handle.assert_called_once_with(admin_id=USER_UUID, user_id=user_id)
+
+
+def test_granting_admin_to_unknown_user_returns_404(handlers: Handlers) -> None:
+    grant_admin_handler = AsyncMock(spec=GrantAdminHandler)
+    grant_admin_handler.handle.side_effect = UserNotFoundError()
+    handlers.grant_admin_handler = grant_admin_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    assert client.post(f"/admin/admins/{uuid.uuid4()}").status_code == 404
+
+
+def test_admin_revokes_admin_from_a_user(handlers: Handlers) -> None:
+    user_id = uuid.uuid4()
+    revoke_admin_handler = AsyncMock(spec=RevokeAdminHandler)
+    handlers.revoke_admin_handler = revoke_admin_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.delete(f"/admin/admins/{user_id}")
+
+    assert response.status_code == 204
+    revoke_admin_handler.handle.assert_called_once_with(admin_id=USER_UUID, user_id=user_id)
+
+
+def test_revoking_the_last_admin_returns_409(handlers: Handlers) -> None:
+    revoke_admin_handler = AsyncMock(spec=RevokeAdminHandler)
+    revoke_admin_handler.handle.side_effect = LastAdminError()
+    handlers.revoke_admin_handler = revoke_admin_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    assert client.delete(f"/admin/admins/{USER_UUID}").status_code == 409
+
+
+def test_revoking_admin_from_unknown_user_returns_404(handlers: Handlers) -> None:
+    revoke_admin_handler = AsyncMock(spec=RevokeAdminHandler)
+    revoke_admin_handler.handle.side_effect = UserNotFoundError()
+    handlers.revoke_admin_handler = revoke_admin_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    assert client.delete(f"/admin/admins/{uuid.uuid4()}").status_code == 404

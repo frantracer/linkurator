@@ -85,7 +85,7 @@ class RegisterNewUserWithEmail:
         new_user.set_password(password)
 
         if not self.email_confirmation_enabled:
-            await self.user_repository.add(new_user)
+            await self.user_repository.register(new_user)
             await self.event_bus.publish(event=UserRegisteredEvent.new(user_id=new_user.uuid))
             return []
 

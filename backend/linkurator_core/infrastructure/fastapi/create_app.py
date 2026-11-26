@@ -7,6 +7,10 @@ from fastapi import Depends, Request
 from fastapi.applications import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from linkurator_core.application.admin.get_admins_handler import GetAdminsHandler
+from linkurator_core.application.admin.grant_admin_handler import GrantAdminHandler
+from linkurator_core.application.admin.revoke_admin_handler import RevokeAdminHandler
+from linkurator_core.application.admin.search_users_handler import SearchUsersHandler
 from linkurator_core.application.auth.change_password_from_request import ChangePasswordFromRequest
 from linkurator_core.application.auth.register_new_user_with_email import RegisterNewUserWithEmail
 from linkurator_core.application.auth.register_new_user_with_google import RegisterUserHandler
@@ -91,6 +95,7 @@ from linkurator_core.application.users.update_user_subscriptions_handler import 
 from linkurator_core.application.users.upsert_user_filter_handler import UpsertUserFilterHandler
 from linkurator_core.domain.users.session import Session
 from linkurator_core.infrastructure.fastapi.routers import (
+    admin,
     authentication,
     chats,
     curators,
@@ -175,6 +180,10 @@ class Handlers:  # pylint: disable=too-many-instance-attributes
     get_user_notifications_handler: GetUserNotificationsHandler
     count_unread_notifications_handler: CountUnreadNotificationsHandler
     mark_all_notifications_as_read_handler: MarkAllNotificationsAsReadHandler
+    search_users_handler: SearchUsersHandler
+    get_admins_handler: GetAdminsHandler
+    grant_admin_handler: GrantAdminHandler
+    revoke_admin_handler: RevokeAdminHandler
 
 
 def create_app_from_handlers(handlers: Handlers, cors_origins: list[str] | None = None) -> FastAPI:
@@ -200,7 +209,7 @@ def create_app_from_handlers(handlers: Handlers, cors_origins: list[str] | None 
             _: None = Depends(check_basic_auth),
     ) -> PlatformStatistics:
         """Returns platform statistics."""
-        return await handlers.get_platform_statistics.handle()
+        return await handlers.get_platform_statistics.handle(admin_id=None)
 
     app.include_router(
         tags=["Authentication"],
@@ -332,6 +341,18 @@ def create_app_from_handlers(handlers: Handlers, cors_origins: list[str] | None 
             mark_all_notifications_as_read_handler=handlers.mark_all_notifications_as_read_handler,
         ),
         prefix="/notifications",
+    )
+    app.include_router(
+        tags=["Admin"],
+        router=admin.get_router(
+            get_session=get_current_session,
+            get_platform_statistics_handler=handlers.get_platform_statistics,
+            search_users_handler=handlers.search_users_handler,
+            get_admins_handler=handlers.get_admins_handler,
+            grant_admin_handler=handlers.grant_admin_handler,
+            revoke_admin_handler=handlers.revoke_admin_handler,
+        ),
+        prefix="/admin",
     )
 
     app.add_middleware(

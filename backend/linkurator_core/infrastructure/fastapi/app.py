@@ -2,6 +2,10 @@
 
 from fastapi.applications import FastAPI
 
+from linkurator_core.application.admin.get_admins_handler import GetAdminsHandler
+from linkurator_core.application.admin.grant_admin_handler import GrantAdminHandler
+from linkurator_core.application.admin.revoke_admin_handler import RevokeAdminHandler
+from linkurator_core.application.admin.search_users_handler import SearchUsersHandler
 from linkurator_core.application.auth.change_password_from_request import ChangePasswordFromRequest
 from linkurator_core.application.auth.register_new_user_with_email import RegisterNewUserWithEmail
 from linkurator_core.application.auth.register_new_user_with_google import RegisterUserHandler
@@ -288,6 +292,12 @@ def app_handlers() -> Handlers:
     RegistrationRequest.valid_domains = settings.website.valid_domains
     PasswordChangeRequest.valid_domains = settings.website.valid_domains
 
+    get_platform_statistics_handler = GetPlatformStatisticsHandler(
+        user_repository=user_repository,
+        subscription_repository=subscription_repository,
+        item_repository=item_repository,
+        subscription_services=subscription_services)
+
     return Handlers(
         validate_token=ValidateTokenHandler(user_repository, session_repository, account_service),
         validate_user_password=ValidateUserPassword(user_repository, session_repository),
@@ -425,11 +435,7 @@ def app_handlers() -> Handlers:
             item_repository=item_repository,
             subscription_repository=subscription_repository,
             user_repository=user_repository),
-        get_platform_statistics=GetPlatformStatisticsHandler(
-            user_repository=user_repository,
-            subscription_repository=subscription_repository,
-            item_repository=item_repository,
-            subscription_services=subscription_services),
+        get_platform_statistics=get_platform_statistics_handler,
         get_providers_handler=GetProvidersHandler(
             subscription_services=subscription_services),
         update_youtube_user_subscriptions_handler=UpdateYoutubeUserSubscriptionsHandler(
@@ -472,6 +478,10 @@ def app_handlers() -> Handlers:
             notification_repository=notification_repository),
         mark_all_notifications_as_read_handler=MarkAllNotificationsAsReadHandler(
             notification_repository=notification_repository),
+        search_users_handler=SearchUsersHandler(user_repository=user_repository),
+        get_admins_handler=GetAdminsHandler(user_repository=user_repository),
+        grant_admin_handler=GrantAdminHandler(user_repository=user_repository),
+        revoke_admin_handler=RevokeAdminHandler(user_repository=user_repository),
     )
 
 

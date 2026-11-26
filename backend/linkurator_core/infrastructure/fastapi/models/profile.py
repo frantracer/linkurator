@@ -35,6 +35,7 @@ class ProfileSchema(BaseModel):
     created_at: Iso8601Datetime
     last_scanned_at: Iso8601Datetime
     last_login_at: Iso8601Datetime
+    is_admin: bool
 
     @classmethod
     def from_domain_user(cls, user: User) -> ProfileSchema:
@@ -49,4 +50,5 @@ class ProfileSchema(BaseModel):
             created_at=user.created_at,
             last_scanned_at=user.scanned_at,
             last_login_at=user.last_login_at,
+            is_admin=user.is_admin,
         )

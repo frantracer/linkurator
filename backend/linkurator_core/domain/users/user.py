@@ -9,6 +9,8 @@ from uuid import UUID, uuid4
 
 from pydantic import AnyUrl, Field, RootModel
 
+from linkurator_core.domain.common.exceptions import UserIsNotAdminError
+
 
 def default_salt_generator() -> str:
     return uuid4().hex
@@ -183,6 +185,10 @@ class User:
 
     def is_active(self) -> bool:
         return self.last_login_at > self.time_since_last_active()
+
+    def ensure_is_admin(self) -> None:
+        if not self.is_admin:
+            raise UserIsNotAdminError()
 
     @classmethod
     def time_since_last_active(cls) -> datetime:

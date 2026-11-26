@@ -26,7 +26,7 @@ class ValidateNewUserRequest:
             await self.registration_request_repository.delete_request(request_uuid)
             raise InvalidRegistrationRequestError()
 
-        await self.user_repository.add(request.user)
+        await self.user_repository.register(request.user)
 
         await self.registration_request_repository.delete_request(request_uuid)
 

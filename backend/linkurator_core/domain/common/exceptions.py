@@ -88,3 +88,11 @@ class QueryAgentError(Exception):
 
 class SpotifyAllowlistUnavailableError(Exception):
     pass
+
+
+class UserIsNotAdminError(Exception):
+    pass
+
+
+class LastAdminError(Exception):
+    pass

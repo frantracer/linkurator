@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from linkurator_core.domain.common import utils
-from linkurator_core.domain.common.exceptions import UsernameAlreadyInUseError
+from linkurator_core.domain.common.exceptions import UserIsNotAdminError, UsernameAlreadyInUseError, UserNotFoundError
 from linkurator_core.domain.common.mock_factory import mock_user
 from linkurator_core.domain.users.user import User, Username
 from linkurator_core.domain.users.user_repository import EmailAlreadyInUse, UserRepository
@@ -598,3 +598,110 @@ async def test_find_followers_of_curator(user_repo: UserRepository) -> None:
     followers = await user_repo.find_followers_of_curator(curator_id)
 
     assert [user.uuid for user in followers] == [follower.uuid]
+
+
+@pytest.mark.asyncio()
+async def test_find_admins(user_repo: UserRepository) -> None:
+    admin = mock_user(uuid=uuid.UUID("5d1b2c49-0b7e-4f0e-9a51-6f3c3a7d2b10"), is_admin=True)
+    regular_user = mock_user(uuid=uuid.UUID("a3f0c6d2-7e1b-4c55-8b9d-2e4f6a8c0d12"), is_admin=False)
+    await user_repo.add(admin)
+    await user_repo.add(regular_user)
+
+    admins_ids = [user.uuid for user in await user_repo.find_admins()]
+
+    assert admin.uuid in admins_ids
+    assert regular_user.uuid not in admins_ids
+
+
+@pytest.mark.asyncio()
+async def test_first_registered_user_becomes_admin(user_repo: UserRepository) -> None:
+    await user_repo.delete_all()
+    user = mock_user(is_admin=False)
+
+    await user_repo.register(user)
+
+    stored_user = await user_repo.get(user.uuid)
+    assert stored_user is not None
+    assert stored_user.is_admin
+
+
+@pytest.mark.asyncio()
+async def test_users_registered_after_the_first_one_are_not_admins(user_repo: UserRepository) -> None:
+    await user_repo.delete_all()
+    await user_repo.register(mock_user())
+    user = mock_user(is_admin=False)
+
+    await user_repo.register(user)
+
+    stored_user = await user_repo.get(user.uuid)
+    assert stored_user is not None
+    assert not stored_user.is_admin
+
+
+@pytest.mark.asyncio()
+async def test_search_by_username_matches_wildcard_characters_literally(user_repo: UserRepository) -> None:
+    await user_repo.delete_all()
+    with_underscore = mock_user(username=Username("john_doe"))
+    with_percent = mock_user(username=Username("100%user"))
+    plain = mock_user(username=Username("johndoe"))
+    await user_repo.add(with_underscore)
+    await user_repo.add(with_percent)
+    await user_repo.add(plain)
+
+    underscore_result = await user_repo.search_by_username("_")
+    percent_result = await user_repo.search_by_username("%")
+
+    assert [user.uuid for user in underscore_result] == [with_underscore.uuid]
+    assert [user.uuid for user in percent_result] == [with_percent.uuid]
+
+
+@pytest.mark.asyncio()
+async def test_search_by_username_returns_the_first_users_by_username_up_to_the_limit(
+        user_repo: UserRepository,
+) -> None:
+    await user_repo.delete_all()
+    carol = mock_user(username=Username("carol"))
+    alice = mock_user(username=Username("alice"))
+    bob = mock_user(username=Username("bob"))
+    await user_repo.add(carol)
+    await user_repo.add(alice)
+    await user_repo.add(bob)
+
+    result = await user_repo.search_by_username("", limit=2)
+
+    assert [user.uuid for user in result] == [alice.uuid, bob.uuid]
+
+
+@pytest.mark.asyncio()
+async def test_adding_the_first_user_keeps_it_as_given(user_repo: UserRepository) -> None:
+    await user_repo.delete_all()
+    user = mock_user(is_admin=False)
+
+    await user_repo.add(user)
+
+    stored_user = await user_repo.get(user.uuid)
+    assert stored_user is not None
+    assert not stored_user.is_admin
+
+
+@pytest.mark.asyncio()
+async def test_ensure_admin_accepts_an_admin(user_repo: UserRepository) -> None:
+    admin = mock_user(is_admin=True)
+    await user_repo.add(admin)
+
+    await user_repo.ensure_admin(admin.uuid)
+
+
+@pytest.mark.asyncio()
+async def test_ensure_admin_rejects_a_regular_user(user_repo: UserRepository) -> None:
+    user = mock_user(is_admin=False)
+    await user_repo.add(user)
+
+    with pytest.raises(UserIsNotAdminError):
+        await user_repo.ensure_admin(user.uuid)
+
+
+@pytest.mark.asyncio()
+async def test_ensure_admin_rejects_an_unknown_user(user_repo: UserRepository) -> None:
+    with pytest.raises(UserNotFoundError):
+        await user_repo.ensure_admin(uuid.uuid4())

@@ -72,6 +72,10 @@ def user_params(user: User) -> tuple[Any, ...]:
     )
 
 
+def _escape_like_pattern(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class PostgresUserRepository(UserRepository):
     def __init__(self, ip: IPv4Address, port: int, db_name: str, username: str, password: str) -> None:
         super().__init__()
@@ -192,9 +196,16 @@ class PostgresUserRepository(UserRepository):
         logged_after = User.time_since_last_active()
         return await pool.fetchval("SELECT COUNT(*) FROM users WHERE last_login_at > %s", logged_after)
 
-    async def search_by_username(self, username_part: str) -> list[User]:
+    async def search_by_username(self, username_part: str, limit: int | None = None) -> list[User]:
         pool = await self._connector.pool()
         rows = await pool.fetch(
-            "SELECT * FROM users WHERE username ILIKE '%%' || %s || '%%'", username_part,
+            "SELECT * FROM users WHERE username ILIKE '%%' || %s || '%%' ESCAPE '\\' ORDER BY username LIMIT %s",
+            _escape_like_pattern(username_part),
+            limit,
         )
+        return [_row_to_domain(row) for row in rows]
+
+    async def find_admins(self) -> list[User]:
+        pool = await self._connector.pool()
+        rows = await pool.fetch("SELECT * FROM users WHERE is_admin ORDER BY created_at")
         return [_row_to_domain(row) for row in rows]

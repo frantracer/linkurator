@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from linkurator_core.application.statistics.get_platform_statistics import GetPlatformStatisticsHandler
+from linkurator_core.domain.common.exceptions import UserIsNotAdminError
 from linkurator_core.domain.common.mock_factory import mock_item, mock_sub, mock_user
 from linkurator_core.domain.subscriptions.subscription_service import SubscriptionService
 from linkurator_core.infrastructure.in_memory.item_repository import InMemoryItemRepository
@@ -55,7 +56,7 @@ async def test_get_platform_statistics_handler() -> None:
     )
 
     # When
-    statistics = await handler.handle()
+    statistics = await handler.handle(admin_id=None)
 
     # Then
     assert statistics.users.registered == 2
@@ -66,3 +67,32 @@ async def test_get_platform_statistics_handler() -> None:
     assert statistics.items.total == 5
     assert statistics.items.per_provider["youtube"] == 3
     assert statistics.items.per_provider["spotify"] == 2
+
+
+def handler_with_users(user_repository: InMemoryUserRepository) -> GetPlatformStatisticsHandler:
+    return GetPlatformStatisticsHandler(
+        user_repository, InMemorySubscriptionRepository(), InMemoryItemRepository(), [],
+    )
+
+
+@pytest.mark.asyncio()
+async def test_admin_gets_the_platform_statistics() -> None:
+    user_repository = InMemoryUserRepository()
+    admin = mock_user(is_admin=True)
+    await user_repository.add(admin)
+    handler = handler_with_users(user_repository)
+
+    statistics = await handler.handle(admin_id=admin.uuid)
+
+    assert statistics.users.registered == 1
+
+
+@pytest.mark.asyncio()
+async def test_non_admin_cannot_get_the_platform_statistics() -> None:
+    user_repository = InMemoryUserRepository()
+    user = mock_user(is_admin=False)
+    await user_repository.add(user)
+    handler = handler_with_users(user_repository)
+
+    with pytest.raises(UserIsNotAdminError):
+        await handler.handle(admin_id=user.uuid)

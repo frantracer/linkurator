@@ -37,8 +37,8 @@ class TestRegisterUserHandler(unittest.IsolatedAsyncioTestCase):
 
         assert error is None
 
-        assert user_repo_mock.add.call_count == 1
-        created_user: User = user_repo_mock.add.call_args[0][0]
+        assert user_repo_mock.register.call_count == 1
+        created_user: User = user_repo_mock.register.call_args[0][0]
         assert created_user.first_name == "John"
         assert created_user.last_name == "Doe"
         assert created_user.email == "john@email.com"
@@ -78,3 +78,24 @@ class TestRegisterUserHandler(unittest.IsolatedAsyncioTestCase):
         assert updated_user.email == "john@email.com"
 
         assert event_bus_mock.publish.call_count == 0
+
+    async def test_first_registered_user_becomes_admin(self) -> None:
+        user_repo = InMemoryUserRepository()
+        account_service_mock = AsyncMock(spec=AccountService)
+        account_service_mock.get_user_info.return_value = UserInfo(
+            email="john@email.com",
+            details=UserDetails(
+                given_name="John",
+                family_name="Doe",
+                picture=utils.parse_url("https://example.com/john.jpg"),
+                locale="en",
+            ),
+        )
+        handler = RegisterUserHandler(user_repo, account_service_mock, AsyncMock(spec=EventBusService))
+
+        error = await handler.handle(access_token="mytoken")
+
+        assert error is None
+        registered_user = await user_repo.get_by_email("john@email.com")
+        assert registered_user is not None
+        assert registered_user.is_admin
