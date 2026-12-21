@@ -4,7 +4,7 @@ import type {NextPage} from "next";
 import useProfile from "../../../hooks/useProfile";
 import {useRouter} from "next/navigation";
 import React, {useEffect, useRef, useState} from "react";
-import {paths} from "../../../configuration";
+import {webPaths} from "../../../configuration";
 import Button from "../../../components/atoms/Button";
 import PageHeader from "../../../components/organism/PageHeader";
 import SettingsSection from "../../../components/molecules/SettingsSection";
@@ -46,7 +46,7 @@ const SettingsPage: NextPage = () => {
 
   useEffect(() => {
     if (!profileIsLoading && !profile) {
-      router.push(paths.LOGIN);
+      router.push(webPaths.login());
     }
   }, [profileIsLoading, router, profile]);
 

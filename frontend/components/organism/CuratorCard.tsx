@@ -1,5 +1,5 @@
 import React from "react";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Curator} from "../../entities/Curators";
 import Avatar from "../atoms/Avatar";
 import EntityCard from "../molecules/EntityCard";
@@ -16,7 +16,7 @@ const CuratorCard = ({curator, onFollow, onUnfollow}: CuratorCardProps) => {
 
   return (
     <EntityCard
-      href={paths.CURATORS + "/" + curator.username}
+      href={webPaths.curator(curator.username)}
       title={curator.username}
       media={<Avatar src={curator.avatar_url} alt=""/>}
       footerEnd={canToggleFollow &&

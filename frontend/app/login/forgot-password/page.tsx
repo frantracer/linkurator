@@ -8,7 +8,7 @@ import {InputType} from "../../../components/atoms/InputText";
 import FormField from "../../../components/molecules/FormField";
 import AuthLayout from "../../../components/organism/AuthLayout";
 import {forgotPassword} from "../../../services/profileService";
-import {paths} from "../../../configuration";
+import {webPaths} from "../../../configuration";
 import {useTranslations} from "next-intl";
 
 const ForgotPassword: NextPage = () => {
@@ -30,7 +30,7 @@ const ForgotPassword: NextPage = () => {
   return (
     <AuthLayout
       title={t("reset_password")}
-      footer={<Link href={paths.LOGIN} className="link link-hover">{t("log_in")}</Link>}
+      footer={<Link href={webPaths.login()} className="link link-hover">{t("log_in")}</Link>}
     >
       {emailSent
         ? <p role="status" className="text-sm">{t("email_sent")}</p>

@@ -14,7 +14,7 @@ import ALink from "../atoms/ALink";
 import Miniature from "../atoms/Miniature";
 import Tag from "../atoms/Tag";
 import TagsRow from "../atoms/TagsRow";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import useSet from "../../hooks/useSet";
 import {useTranslations} from "next-intl";
 import useItemInteraction from "../../hooks/useItemInteraction";
@@ -125,7 +125,7 @@ const ContentItemCardGrid = (
           <TagsRow leading={stripLeading}>
             {sortedSubscriptions.map(subscription => (
               <Tag key={subscription.uuid}>
-                <ALink href={paths.SUBSCRIPTIONS + "/" + subscription.uuid}>
+                <ALink href={webPaths.subscription(subscription.uuid)}>
                   <div className="flex flex-row items-center gap-1 whitespace-nowrap">
                     <Miniature src={subscription.thumbnail} alt={subscription.name} badgeImage={getProviderIcon(providers, subscription.provider)}/>
                     {subscription.name}
@@ -135,7 +135,7 @@ const ContentItemCardGrid = (
             ))}
             {sortedTopics.map(topic => (
               <Tag key={topic.uuid}>
-                <ALink href={paths.TOPICS + "/" + topic.uuid}>
+                <ALink href={webPaths.topic(topic.uuid)}>
                   <div className="flex flex-row items-center gap-1 whitespace-nowrap">
                     {!topic.is_owner &&
                       <Miniature src={topic.curator.avatar_url} alt={topic.curator.username}/>

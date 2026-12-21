@@ -13,7 +13,7 @@ import PageFilterBar from "../../../../components/molecules/PageFilterBar";
 import SearchBar from "../../../../components/molecules/SearchBar";
 import PageHeader from "../../../../components/organism/PageHeader";
 import EmptyStateNoMatches from "../../../../components/organism/EmptyStateNoMatches";
-import {paths} from "../../../../configuration";
+import {webPaths} from "../../../../configuration";
 import {ChatConversation} from "../../../../entities/Chat";
 import useChatConversations from "../../../../hooks/useChatConversations";
 import {useDebounce} from "../../../../hooks/useDebounce";
@@ -52,11 +52,11 @@ const ChatsListPageComponent = () => {
   }, [conversations.length, isLoading, isFinished, fetchMoreConversations]);
 
   const goToChat = (conversation: ChatConversation) => {
-    router.push(paths.CHATS + "/" + conversation.id);
+    router.push(webPaths.chat(conversation.id));
   }
 
   const goToNewChat = () => {
-    router.push(paths.CHATS + "/" + uuidv4());
+    router.push(webPaths.chat(uuidv4()));
   }
 
   const hasAnyConversations = conversations.length > 0;

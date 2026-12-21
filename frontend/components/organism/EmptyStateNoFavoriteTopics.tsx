@@ -3,7 +3,7 @@ import {useTranslations} from "next-intl";
 import EmptyStateBox from "../atoms/EmptyStateBox";
 import Button from "../atoms/Button";
 import {StarIcon} from "../atoms/Icons";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 
 const EmptyStateNoFavoriteTopics = () => {
   const t = useTranslations("common");
@@ -14,7 +14,7 @@ const EmptyStateNoFavoriteTopics = () => {
       title={t("no_favorite_topics_title")}
       message={t("no_favorite_topics_message")}
     >
-      <Button href={paths.TOPICS}>
+      <Button href={webPaths.topics()}>
         {t("browse_topics")}
       </Button>
     </EmptyStateBox>

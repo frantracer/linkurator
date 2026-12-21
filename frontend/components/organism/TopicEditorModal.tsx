@@ -3,7 +3,7 @@ import {useRouter} from "next/navigation";
 import {useTranslations} from "next-intl";
 import {useQueryClient} from "@tanstack/react-query";
 import {v4 as uuidv4} from "uuid";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {getProviderIcon, Provider} from "../../entities/Provider";
 import {Subscription, subscriptionSorting} from "../../entities/Subscription";
 import {Topic} from "../../entities/Topic";
@@ -81,7 +81,7 @@ const TopicEditorModal = ({topic, subscriptions, providers, onSaved}: TopicEdito
         await createTopic(newTopicUuid, name.trim(), selectedIds);
         closeModal(modalId);
         onSaved();
-        router.push(paths.TOPICS + "/" + newTopicUuid);
+        router.push(webPaths.topic(newTopicUuid));
       }
     } catch {
       setHasFailed(true);

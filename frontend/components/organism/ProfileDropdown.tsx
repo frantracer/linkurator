@@ -8,7 +8,7 @@ import Dropdown from "../atoms/Dropdown";
 import {MenuItem} from "../atoms/MenuItem";
 import {BellIcon, LogoutIcon, ProfileIcon, SettingsIcon, ShieldIcon, ThumbsUpIcon} from "../atoms/Icons";
 import Divider from "../atoms/Divider";
-import {configuration, paths} from "../../configuration";
+import {webPaths, apiPaths} from "../../configuration";
 import {Profile} from "../../services/profileService";
 import ProfileInfo from "./ProfileInfo";
 import useUnreadNotificationsCount from "../../hooks/useUnreadNotificationsCount";
@@ -57,7 +57,7 @@ const ProfileDropdown = (
           </>
         )}
         {withNotifications && (
-          <MenuItem onClick={() => router.push(paths.NOTIFICATIONS)}>
+          <MenuItem onClick={() => router.push(webPaths.notifications())}>
             <div className="flex flex-row items-center gap-2 w-full">
               <BellIcon/>
               {t("notifications")}
@@ -67,26 +67,26 @@ const ProfileDropdown = (
             </div>
           </MenuItem>
         )}
-        <MenuItem onClick={() => router.push(paths.PROFILE)}>
+        <MenuItem onClick={() => router.push(webPaths.profile())}>
           <div className="flex flex-row items-center gap-2">
             <ProfileIcon/>
             {t("my_profile")}
           </div>
         </MenuItem>
-        <MenuItem onClick={() => router.push(paths.CURATORS + "/" + profile.username)}>
+        <MenuItem onClick={() => router.push(webPaths.curator(profile.username))}>
           <div className="flex flex-row items-center gap-2">
             <ThumbsUpIcon/>
             {t("my_recommendations")}
           </div>
         </MenuItem>
-        <MenuItem onClick={() => router.push(paths.SETTINGS)}>
+        <MenuItem onClick={() => router.push(webPaths.settings())}>
           <div className="flex flex-row items-center gap-2">
             <SettingsIcon/>
             {t("settings")}
           </div>
         </MenuItem>
         {profile.is_admin && (
-          <MenuItem onClick={() => router.push(paths.ADMIN)}>
+          <MenuItem onClick={() => router.push(webPaths.admin())}>
             <div className="flex flex-row items-center gap-2">
               <ShieldIcon/>
               {t("administration")}
@@ -94,7 +94,7 @@ const ProfileDropdown = (
           </MenuItem>
         )}
         <Divider/>
-        <MenuItem onClick={() => window.open(configuration.LOGOUT_URL, '_self')}>
+        <MenuItem onClick={() => window.open(apiPaths.logout(), '_self')}>
           <div className="flex flex-row items-center gap-2">
             <LogoutIcon/>
             {t("logout")}

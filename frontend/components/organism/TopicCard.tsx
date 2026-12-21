@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import {useTranslations} from "next-intl";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Topic} from "../../entities/Topic";
 import Button from "../atoms/Button";
 import {PencilIcon, StarFilledIcon, StarIcon, TrashIcon} from "../atoms/Icons";
@@ -26,11 +26,11 @@ const TopicCard = ({topic, onEdit, onDelete, onToggleFavorite, onFollow, onUnfol
 
   return (
     <EntityCard
-      href={paths.TOPICS + "/" + topic.uuid}
+      href={webPaths.topic(topic.uuid)}
       title={topic.name}
       media={<TopicIcon name={topic.name} size={"md"}/>}
       meta={!topic.is_owner &&
-          <Link href={paths.CURATORS + "/" + topic.curator.username}
+          <Link href={webPaths.curator(topic.curator.username)}
                 className="inline-flex flex-row items-center gap-1 min-w-0 hover:text-primary">
               <Miniature src={topic.curator.avatar_url} alt=""/>
               <span className="truncate">{topic.curator.username}</span>

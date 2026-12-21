@@ -7,7 +7,7 @@ import Button from "../atoms/Button";
 import InputText, {InputType} from "../atoms/InputText";
 import {ChevronLeftIcon} from "../atoms/Icons";
 import ImportProviderTiles from "../molecules/ImportProviderTiles";
-import {subscriptionsOfProviderPath} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {closeModal, openModal} from "../../utilities/modalAction";
 import {ImportStep, OPEN_IMPORT_MODAL_EVENT} from "../../utilities/importModalAction";
 import {importOpmlSubscriptions, requestSpotifyImport} from "../../services/subscriptionService";
@@ -99,7 +99,7 @@ const ImportSubscriptionsModal = ({refreshSubscriptions}: ImportSubscriptionsMod
 
   const viewSubscriptions = () => {
     closeModal(ImportSubscriptionsModalId);
-    router.push(subscriptionsOfProviderPath("rss"));
+    router.push(webPaths.subscriptionsOfProvider("rss"));
   };
 
   const createTopic = () => {

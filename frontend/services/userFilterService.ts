@@ -1,4 +1,4 @@
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import axios from "axios";
 import {defaultFilters, Filters, getFilterDuration} from "../entities/Filters";
 
@@ -61,7 +61,7 @@ const mapFiltersToUserFilter = (filters: Filters): UserFilter => {
 
 export async function getUserFilter(): Promise<Filters | null> {
   try {
-    const {data, status} = await axios.get<UserFilter>(configuration.USER_FILTER_URL, {withCredentials: true});
+    const {data, status} = await axios.get<UserFilter>(apiPaths.userFilters(), {withCredentials: true});
     if (status === 200) {
       return mapUserFilterToFilters(data);
     }
@@ -73,14 +73,14 @@ export async function getUserFilter(): Promise<Filters | null> {
 
 export async function upsertUserFilter(request: Filters): Promise<void> {
   const requestMapped = mapFiltersToUserFilter(request);
-  const {status} = await axios.put(configuration.USER_FILTER_URL, requestMapped, {withCredentials: true});
+  const {status} = await axios.put(apiPaths.userFilters(), requestMapped, {withCredentials: true});
   if (status !== 204) {
     throw new Error("Error upserting user filter");
   }
 }
 
 export async function deleteUserFilter(): Promise<void> {
-  const {status} = await axios.delete(configuration.USER_FILTER_URL, {withCredentials: true});
+  const {status} = await axios.delete(apiPaths.userFilters(), {withCredentials: true});
   if (status !== 204) {
     throw new Error("Error deleting user filter");
   }

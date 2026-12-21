@@ -1,4 +1,4 @@
-import {paths} from "../configuration";
+import {webPaths} from "../configuration";
 import {durationOptions, Filters, showEverythingFilters} from "../entities/Filters";
 import {InteractionFilter, mapFiltersToInteractionParams} from "../services/common";
 
@@ -94,5 +94,5 @@ export function curatorRecommendationsPath(
   if (includedSubscriptions !== undefined) {
     params.set(SUBSCRIPTIONS_PARAM, includedSubscriptions.join(","));
   }
-  return `${paths.CURATORS}/${encodeURIComponent(curatorName)}?${params.toString()}`;
+  return `${webPaths.curator(curatorName)}?${params.toString()}`;
 }

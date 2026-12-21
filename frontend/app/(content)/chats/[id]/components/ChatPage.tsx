@@ -22,7 +22,7 @@ import {useTranslations} from 'next-intl';
 import ItemCarousel from "../../../../../components/molecules/ItemCarousel";
 import ReactMarkdown from 'react-markdown';
 import {invalidateTopicsCache} from "../../../../../hooks/useTopics";
-import {paths} from "../../../../../configuration";
+import {webPaths} from "../../../../../configuration";
 import useProviders from "../../../../../hooks/useProviders";
 import useSubscriptions from "../../../../../hooks/useSubscriptions";
 import {useTopics} from "../../../../../hooks/useTopics";
@@ -211,7 +211,7 @@ const ChatPageComponent = ({conversationId}: { conversationId: string }) => {
     await deleteChat(conversationId);
     queryClient.invalidateQueries({queryKey: ['chatConversations']});
     queryClient.removeQueries({queryKey: ['chat', conversationId]});
-    router.push(paths.CHATS + '/' + uuidv4());
+    router.push(webPaths.chat(uuidv4()));
   };
 
   const handleDeleteButtonClick = () => {
@@ -279,7 +279,7 @@ const ChatPageComponent = ({conversationId}: { conversationId: string }) => {
         title={conversationLoading ? t('loading') : conversation?.title || t('new_chat')}
         icon={<ChatBubbleIcon/>}
         actions={<>
-          <Button primary={false} href={paths.CHATS + '/' + newChatId} tooltip={t("new_chat")}>
+          <Button primary={false} href={webPaths.chat(newChatId)} tooltip={t("new_chat")}>
             <AddIcon/>
             <span className="hidden sm:inline">{t("new_chat")}</span>
           </Button>

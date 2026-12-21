@@ -1,4 +1,4 @@
-import {configuration, subscriptionsOfProviderWebUrl} from "../configuration";
+import {apiPaths, webPaths, webUrl} from "../configuration";
 import axios from "axios";
 import {isBeingScanned, Subscription} from "../entities/Subscription";
 import {SubscriptionItem} from "../entities/SubscriptionItem";
@@ -59,7 +59,7 @@ const mapJsonToSubscriptionItemsResponse = (json: Record<string, any>): Subscrip
     elements: json.elements.map((element: Record<string, any>) => {
       return mapJsonItemToSubscriptionItem(element);
     }),
-    nextPage: json.next_page ? replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL)) : undefined,
+    nextPage: json.next_page ? replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base())) : undefined,
   };
 }
 
@@ -82,7 +82,7 @@ const mapJsonToSubscriptionResponse = (json: Record<string, any>): SubscriptionR
 
 export async function getSubscriptions(): Promise<Subscription[]> {
   let subscriptions: Subscription[] = []
-  const {data, status} = await axios.get(configuration.SUBSCRIPTIONS_URL, {withCredentials: true});
+  const {data, status} = await axios.get(apiPaths.subscriptions(), {withCredentials: true});
   if (status === 200) {
     const response = mapJsonToSubscriptionResponse(data);
     subscriptions = response.elements;
@@ -94,7 +94,7 @@ export async function getSubscriptions(): Promise<Subscription[]> {
 
 export async function getSubscriptionsByNameOrUrl(nameOrUrl: string, provider?: string): Promise<Subscription[]> {
   let subscriptions: Subscription[] = []
-  let url = configuration.SUBSCRIPTIONS_URL + "search?name_or_url=" + nameOrUrl;
+  let url = apiPaths.subscriptionsSearch() + "?name_or_url=" + nameOrUrl;
   if (provider) {
     url += "&provider=" + provider;
   }
@@ -110,7 +110,7 @@ export async function getSubscriptionsByNameOrUrl(nameOrUrl: string, provider?: 
 
 export async function getSubscription(uuid: string): Promise<Subscription | undefined> {
   try {
-    const url = configuration.SUBSCRIPTIONS_URL + uuid;
+    const url = apiPaths.subscription(uuid);
     const response = await axios.get(url, {withCredentials: true});
     if (response.status === 200) {
       return {
@@ -144,7 +144,7 @@ export async function getSubscriptionItems(
     const interactionsParam = interactionsToInclude.length > 0 ? "&include_interactions=" + interactionsToInclude.join(",") : "";
     const minDurationParam = minDuration !== undefined ? "&min_duration=" + minDuration : "";
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
-    const url = configuration.SUBSCRIPTIONS_URL + uuid + "/items?page_size=" + ITEMS_PER_PAGE + searchParam +
+    const url = apiPaths.subscriptionItems(uuid) + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam;
     const {status, data} = await axios.get(url, {withCredentials: true});
     if (status === 200) {
@@ -176,7 +176,7 @@ export async function getSubscriptionItemsFromUrl(url: URL): Promise<Subscriptio
 
 export async function getItem(uuid: string): Promise<SubscriptionItem | undefined> {
   try {
-    const url = configuration.ITEMS_URL + uuid;
+    const url = apiPaths.item(uuid);
     const response = await axios.get(url, {withCredentials: true});
     if (response.status === 200) {
       return mapJsonItemToSubscriptionItem(response.data);
@@ -200,7 +200,7 @@ export async function importOpmlSubscriptions(file: File, createTopics: boolean)
     formData.append("file", file);
     formData.append("create_topics", String(createTopics));
     const {data, status} = await axios.post(
-      configuration.SUBSCRIPTIONS_URL + "import/opml",
+      apiPaths.subscriptionsImportOpml(),
       formData,
       {withCredentials: true});
     if (status === 200) {
@@ -229,8 +229,8 @@ type SpotifyImportAuthorizationResponse = {
 export async function requestSpotifyImport(name: string, email: string): Promise<SpotifyImportRequestResult> {
   try {
     const {data} = await axios.post<SpotifyImportAuthorizationResponse>(
-      configuration.SUBSCRIPTIONS_SPOTIFY_IMPORT_URL,
-      {name: name, email: email, redirect_uri: subscriptionsOfProviderWebUrl("spotify")},
+      apiPaths.subscriptionsImportSpotify(),
+      {name: name, email: email, redirect_uri: webUrl(webPaths.subscriptionsOfProvider("spotify"))},
       {withCredentials: true});
     return {status: "authorize", authorizationUrl: data.authorization_url};
   } catch (error: unknown) {
@@ -244,7 +244,7 @@ export async function requestSpotifyImport(name: string, email: string): Promise
 
 export async function refreshSubscription(uuid: string): Promise<boolean> {
   try {
-    const url = configuration.SUBSCRIPTIONS_URL + uuid + "/refresh";
+    const url = apiPaths.subscriptionRefresh(uuid);
     const response = await axios.post(url, {}, {withCredentials: true});
     if (response.status === 200) {
       return true;
@@ -257,7 +257,7 @@ export async function refreshSubscription(uuid: string): Promise<boolean> {
 
 export async function followSubscription(uuid: string): Promise<boolean> {
   try {
-    const url = configuration.SUBSCRIPTIONS_URL + uuid + "/follow";
+    const url = apiPaths.subscriptionFollow(uuid);
     const response = await axios.post(url, {}, {withCredentials: true});
     if (response.status === 201) {
       return true;
@@ -270,7 +270,7 @@ export async function followSubscription(uuid: string): Promise<boolean> {
 
 export async function unfollowSubscription(uuid: string): Promise<boolean> {
   try {
-    const url = configuration.SUBSCRIPTIONS_URL + uuid + "/follow";
+    const url = apiPaths.subscriptionFollow(uuid);
     const response = await axios.delete(url, {withCredentials: true});
     if (response.status === 204) {
       return true;
@@ -295,7 +295,7 @@ export async function getFollowedSubscriptionsItems(
     const interactionsParam = interactionsToInclude.length > 0 ? "&include_interactions=" + interactionsToInclude.join(",") : "";
     const minDurationParam = minDuration !== undefined ? "&min_duration=" + minDuration : "";
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
-    const url = configuration.SUBSCRIPTIONS_URL + "items?page_size=" + pageSize + searchParam +
+    const url = apiPaths.subscriptionsItems() + "?page_size=" + pageSize + searchParam +
       interactionsParam + minDurationParam + maxDurationParam;
     const {status, data} = await axios.get(url, {withCredentials: true});
     if (status === 200) {

@@ -2,7 +2,7 @@ import React from "react";
 import {useRouter} from "next/navigation";
 import {useTranslations} from "next-intl";
 import classNames from "classnames";
-import {configuration} from "../../configuration";
+import {apiPaths} from "../../configuration";
 import {getProviderIcon} from "../../entities/Provider";
 import useProviders from "../../hooks/useProviders";
 import {ImportStep} from "../../utilities/importModalAction";
@@ -31,7 +31,7 @@ const ImportProviderTiles = ({onChooseStep, columns}: ImportProviderTilesProps) 
       name: "YouTube",
       hint: t("import_youtube_hint"),
       action: t("import"),
-      onClick: () => router.push(configuration.SUBSCRIPTIONS_YOUTUBE_IMPORT_URL),
+      onClick: () => router.push(apiPaths.subscriptionsImportYoutube()),
     },
     {
       provider: "spotify",
@@ -45,7 +45,7 @@ const ImportProviderTiles = ({onChooseStep, columns}: ImportProviderTilesProps) 
       name: "Patreon",
       hint: t("import_patreon_hint"),
       action: t("import"),
-      onClick: () => router.push(configuration.SUBSCRIPTIONS_PATREON_IMPORT_URL),
+      onClick: () => router.push(apiPaths.subscriptionsImportPatreon()),
     },
     {
       provider: "rss",

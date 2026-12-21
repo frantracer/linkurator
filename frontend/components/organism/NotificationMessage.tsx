@@ -1,7 +1,7 @@
 import React from "react";
 import {useTranslations} from "next-intl";
 import Link from "next/link";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Notification, NotificationType} from "../../entities/Notification";
 import {ThumbsUpIcon} from "../atoms/Icons";
 
@@ -31,7 +31,7 @@ export const NotificationMessage = ({notification, withLinks = false}: Notificat
 }
 
 export const curatorRecommendationsUrl = (username: string) =>
-  `${paths.CURATORS}/${encodeURIComponent(username)}?section=recommendations`;
+  `${webPaths.curator(username)}?section=recommendations`;
 
 export const NotificationTypeIcon = ({notification}: NotificationProps) => {
   switch (notification.type) {

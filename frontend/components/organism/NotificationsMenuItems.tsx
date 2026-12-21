@@ -4,7 +4,7 @@ import {useTranslations} from "next-intl";
 import {useRouter} from "next/navigation";
 import {MenuItem} from "../atoms/MenuItem";
 import {Spinner} from "../atoms/Spinner";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Notification} from "../../entities/Notification";
 import useAgoText from "../../hooks/useAgoText";
 import {NotificationMessage} from "./NotificationMessage";
@@ -53,7 +53,7 @@ const NotificationsMenuItems = ({notifications, isLoading}: NotificationsMenuIte
           </MenuItem>
         ))}
       </div>
-      <MenuItem onClick={() => router.push(paths.NOTIFICATIONS)}>
+      <MenuItem onClick={() => router.push(webPaths.notifications())}>
         <span className="block text-center text-primary">{t("view_all")}</span>
       </MenuItem>
     </>

@@ -1,5 +1,5 @@
 import {v4 as uuidv4} from 'uuid';
-import {paths} from "../configuration";
+import {webPaths} from "../configuration";
 import {ChatScope} from "../entities/Chat";
 import {Filters, getDurationGroupFromRange, getFilterDuration} from "../entities/Filters";
 import {mapFiltersToInteractionParams} from "../services/common";
@@ -31,7 +31,7 @@ export function consumeChatScope(chatId: string): ChatScope | undefined {
 export function newScopedChatPath(scope: ChatScope): string {
   const chatId = uuidv4();
   stashChatScope(chatId, scope);
-  return paths.CHATS + '/' + chatId;
+  return webPaths.chat(chatId);
 }
 
 export type ChatScopeKind = 'topic' | 'subscription' | 'curator';

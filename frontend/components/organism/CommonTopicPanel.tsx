@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import {useTranslations} from "next-intl";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {getProviderIcon, getProviderPrettyName} from "../../entities/Provider";
 import {Subscription} from "../../entities/Subscription";
 import {Topic} from "../../entities/Topic";
@@ -50,7 +50,7 @@ const CommonTopicPanel = (
     <section className="rounded-xl border border-neutral bg-base-100">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-neutral">
         <RectangleGroup/>
-        <Link href={paths.TOPICS + "/" + topic.uuid} className="text-lg font-semibold hover:underline min-w-0 truncate">
+        <Link href={webPaths.topic(topic.uuid)} className="text-lg font-semibold hover:underline min-w-0 truncate">
           {topic.name}
         </Link>
         <FollowToggleButton followed={topic.followed} isLoggedIn={true} iconOnlyOnMobile={true} primary={false}
@@ -79,7 +79,7 @@ const CommonTopicPanel = (
               <li key={subscription.uuid} className="flex items-center gap-2 min-w-0">
                 <Miniature src={subscription.thumbnail} alt=""
                            badgeImage={getProviderIcon(providers, subscription.provider)}/>
-                <Link href={paths.SUBSCRIPTIONS + "/" + subscription.uuid}
+                <Link href={webPaths.subscription(subscription.uuid)}
                       className="text-sm break-words min-w-0 hover:underline">{subscription.name}</Link>
               </li>
             ))}

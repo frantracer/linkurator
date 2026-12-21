@@ -7,7 +7,7 @@ import Button from "../atoms/Button";
 import {AddIcon, RectangleGroup} from "../atoms/Icons";
 import {NewTopicModalId} from "./TopicEditorModal";
 import {openModal} from "../../utilities/modalAction";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 
 const EmptyStateOrganizeSubscriptions = () => {
   const t = useTranslations("common");
@@ -23,7 +23,7 @@ const EmptyStateOrganizeSubscriptions = () => {
         <AddIcon/>
         {t("create_topic")}
       </Button>
-      <Button primary={false} clickAction={() => router.push(paths.CHATS + "/" + uuidv4())}>
+      <Button primary={false} clickAction={() => router.push(webPaths.chat(uuidv4()))}>
         {t("try_chatbot")}
       </Button>
     </EmptyStateBox>

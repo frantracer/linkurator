@@ -4,7 +4,7 @@ import type {NextPage} from "next";
 import useProfile from "../../../hooks/useProfile";
 import {useRouter} from "next/navigation";
 import React, {useEffect, useState} from "react";
-import {configuration, paths} from "../../../configuration";
+import {webPaths, apiPaths} from "../../../configuration";
 import Button from "../../../components/atoms/Button";
 import PageHeader from "../../../components/organism/PageHeader";
 import FormField from "../../../components/molecules/FormField";
@@ -76,7 +76,7 @@ const ProfilePage: NextPage = () => {
   useEffect(() => {
     if (!profileIsLoading) {
       if (!profile) {
-        router.push(paths.LANDING)
+        router.push(webPaths.landing())
       } else {
         setFirstName(profile.first_name);
         setLastName(profile.last_name);
@@ -151,7 +151,7 @@ const ProfilePage: NextPage = () => {
         confirmationInstruction={t("delete_account_instruction")}
         onConfirm={async () => {
           await deleteProfile();
-          router.push(configuration.LOGOUT_URL);
+          router.push(apiPaths.logout());
         }}
       />
     </main>

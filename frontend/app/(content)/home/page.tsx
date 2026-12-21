@@ -4,7 +4,7 @@ import {useTranslations} from "next-intl";
 import {useRouter, useSearchParams} from "next/navigation";
 import React, {Suspense, useEffect, useState} from "react";
 import PageHeader from "../../../components/organism/PageHeader";
-import {paths} from "../../../configuration";
+import {webPaths} from "../../../configuration";
 import useProfile from "../../../hooks/useProfile";
 import useSubscriptions from "../../../hooks/useSubscriptions";
 import {useTopics} from "../../../hooks/useTopics";
@@ -59,7 +59,7 @@ const HomePageComponent = () => {
     if (key === selectedSection) {
       return;
     }
-    router.push(`${paths.HOME}?section=${key}`);
+    router.push(`${webPaths.home()}?section=${key}`);
   };
 
   const {profile, profileIsLoading} = useProfile();
@@ -168,7 +168,7 @@ const HomePageComponent = () => {
 
   useEffect(() => {
     if (!profileIsLoading && !profile) {
-      router.push(paths.LOGIN);
+      router.push(webPaths.login());
     }
   }, [router, profile, profileIsLoading]);
 

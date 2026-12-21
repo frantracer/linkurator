@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useLocale} from "next-intl";
 import Avatar from "../atoms/Avatar";
 import Miniature from "../atoms/Miniature";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {
   CuratorRecommendedItemNotification,
   Notification,
@@ -47,7 +47,7 @@ const ItemPreview = ({item, providers}: { item: NotificationItem, providers: Pro
         <div className="flex flex-row gap-1 items-center text-xs text-base-content/70 min-w-0">
           <Miniature src={getProviderIcon(providers, item.subscription.provider)} alt={item.subscription.provider}/>
           <Miniature src={item.subscription.thumbnail} alt={item.subscription.name}/>
-          <Link className="truncate hover:text-primary" href={paths.SUBSCRIPTIONS + "/" + item.subscription.id}>
+          <Link className="truncate hover:text-primary" href={webPaths.subscription(item.subscription.id)}>
             {item.subscription.name}
           </Link>
         </div>

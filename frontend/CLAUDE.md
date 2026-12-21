@@ -30,7 +30,7 @@ Linkurator is a Next.js web application that helps users categorize their YouTub
 ### Project Structure
 
 **Configuration**:
-- `configuration.ts` - API endpoints and URL configuration (dev vs prod)
+- `configuration.ts` - Every URL the app uses, as functions: `webPaths` (relative frontend routes, e.g. `webPaths.topic(id)`, turned absolute with `webUrl()`) and `apiPaths` (absolute backend URLs, e.g. `apiPaths.topicItems(id)`). Query strings are appended by the caller. Never concatenate route strings outside this file
 - Environment-aware: localhost:9000 for dev API, api.linkurator.com for prod
 
 **Components** (Atomic Design Pattern):
@@ -60,7 +60,6 @@ Linkurator is a Next.js web application that helps users categorize their YouTub
 ## Development Notes
 
 - Backend dependency: Requires [linkurator-backend](https://github.com/frantracer/linkurator-backend) running locally
-- The app has example topic URLs hardcoded in configuration for demos
 - Uses MSW (Mock Service Worker) for testing (public/mockServiceWorker.js)
 - Deploys to Vercel on main branch pushes
 

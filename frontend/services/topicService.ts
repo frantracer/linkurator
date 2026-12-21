@@ -1,5 +1,5 @@
 import {Topic} from "../entities/Topic";
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import axios from "axios";
 import {SubscriptionItem} from "../entities/SubscriptionItem";
 import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
@@ -20,7 +20,7 @@ export type TopicItemsResponse = {
 
 export async function getTopics(): Promise<Topic[]> {
   let topics: Topic[] = []
-  let nextPage = configuration.TOPICS_URL;
+  let nextPage = apiPaths.topics();
   while (nextPage !== "") {
     const {data, status} = await axios.get(nextPage, {withCredentials: true});
     if (status === 200) {
@@ -37,7 +37,7 @@ export async function getTopics(): Promise<Topic[]> {
 
 export async function getTopic(uuid: string): Promise<Topic | null> {
   const {data, status} = await axios.get(
-    configuration.TOPICS_URL + uuid,
+    apiPaths.topic(uuid),
     {withCredentials: true});
   if (status === 200) {
     return mapJsonToTopic(data);
@@ -49,7 +49,7 @@ export async function getTopic(uuid: string): Promise<Topic | null> {
 
 export async function getTopicsByName(name: string): Promise<Topic[]> {
   let topics: Topic[] = []
-  let nextPage = configuration.TOPICS_URL + "name/" + name;
+  let nextPage = apiPaths.topicsByName(name);
   while (nextPage !== "") {
     const {data, status} = await axios.get(nextPage, {withCredentials: true});
     if (status === 200) {
@@ -66,7 +66,7 @@ export async function getTopicsByName(name: string): Promise<Topic[]> {
 
 export async function createTopic(uuid: string, name: string, subscriptions: string[]) {
   const {data, status} = await axios.post(
-    configuration.TOPICS_URL,
+    apiPaths.topics(),
     {uuid: uuid, name: name, subscriptions_ids: subscriptions},
     {withCredentials: true});
   if (status === 201) {
@@ -78,7 +78,7 @@ export async function createTopic(uuid: string, name: string, subscriptions: str
 
 export async function updateTopic(uuid: string, name: string | undefined, subscriptions: string[] | undefined) {
   const {data, status} = await axios.patch(
-    configuration.TOPICS_URL + uuid,
+    apiPaths.topic(uuid),
     {
       name: name,
       subscriptions_ids: subscriptions
@@ -91,7 +91,7 @@ export async function updateTopic(uuid: string, name: string | undefined, subscr
 
 export async function deleteTopic(uuid: string) {
   const {data, status} = await axios.delete(
-    configuration.TOPICS_URL + uuid, {withCredentials: true});
+    apiPaths.topic(uuid), {withCredentials: true});
   if (status === 204) {
     return data;
   } else {
@@ -115,7 +115,7 @@ export async function getTopicItems(
     const minDurationParam = minDuration !== undefined ? "&min_duration=" + minDuration : "";
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
     const excludedSubscriptionsParam = excludedSubscriptions.length > 0 ? "&excluded_subscriptions=" + excludedSubscriptions.join(",") : "";
-    const url = configuration.TOPICS_URL + uuid + "/items?page_size=" + ITEMS_PER_PAGE + searchParam +
+    const url = apiPaths.topicItems(uuid) + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam + excludedSubscriptionsParam;
     const {data, status} = await axios.get(url, {withCredentials: true});
     if (status === 200) {
@@ -144,7 +144,7 @@ export async function getFavoriteTopicsItems(
     const minDurationParam = minDuration !== undefined ? "&min_duration=" + minDuration : "";
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
     const excludedSubscriptionsParam = excludedSubscriptions.length > 0 ? "&excluded_subscriptions=" + excludedSubscriptions.join(",") : "";
-    const url = configuration.TOPICS_URL + "favorites/items?page_size=" + ITEMS_PER_PAGE + searchParam +
+    const url = apiPaths.favoriteTopicsItems() + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam + excludedSubscriptionsParam;
     const {data, status} = await axios.get(url, {withCredentials: true});
     if (status === 200) {
@@ -176,7 +176,7 @@ export async function getTopicItemsFromUrl(url: string): Promise<TopicItemsRespo
 
 export async function assignSubscriptionToTopic(topic_uuid: string, subscription_uuid: string): Promise<void> {
   const {data, status} = await axios.post(
-    configuration.TOPICS_URL + topic_uuid + "/subscriptions/" + subscription_uuid,
+    apiPaths.topicSubscription(topic_uuid, subscription_uuid),
     {},
     {withCredentials: true});
   if (status !== 201) {
@@ -186,7 +186,7 @@ export async function assignSubscriptionToTopic(topic_uuid: string, subscription
 
 export async function unassignSubscriptionToTopic(topic_uuid: string, subscription_uuid: string): Promise<void> {
   const {data, status} = await axios.delete(
-    configuration.TOPICS_URL + topic_uuid + "/subscriptions/" + subscription_uuid,
+    apiPaths.topicSubscription(topic_uuid, subscription_uuid),
     {withCredentials: true});
   if (status !== 204) {
     throw ("Error unassigning subscription from topic " + data);
@@ -195,7 +195,7 @@ export async function unassignSubscriptionToTopic(topic_uuid: string, subscripti
 
 export async function followTopic(uuid: string): Promise<void> {
   const {data, status} = await axios.post(
-    configuration.TOPICS_URL + uuid + "/follow",
+    apiPaths.topicFollow(uuid),
     {},
     {withCredentials: true});
   if (status !== 201) {
@@ -205,7 +205,7 @@ export async function followTopic(uuid: string): Promise<void> {
 
 export async function unfollowTopic(uuid: string): Promise<void> {
   const {data, status} = await axios.delete(
-    configuration.TOPICS_URL + uuid + "/follow",
+    apiPaths.topicFollow(uuid),
     {withCredentials: true});
   if (status !== 204) {
     throw ("Error unfollowing topic " + data);
@@ -214,7 +214,7 @@ export async function unfollowTopic(uuid: string): Promise<void> {
 
 export async function favoriteTopic(uuid: string): Promise<void> {
   const {data, status} = await axios.post(
-    configuration.TOPICS_URL + uuid + "/favorite",
+    apiPaths.topicFavorite(uuid),
     {},
     {withCredentials: true});
   if (status !== 201) {
@@ -224,7 +224,7 @@ export async function favoriteTopic(uuid: string): Promise<void> {
 
 export async function unfavoriteTopic(uuid: string): Promise<void> {
   const {data, status} = await axios.delete(
-    configuration.TOPICS_URL + uuid + "/favorite",
+    apiPaths.topicFavorite(uuid),
     {withCredentials: true});
   if (status !== 204) {
     throw ("Error unfavoriting topic " + data);
@@ -249,7 +249,7 @@ export const mapJsonToTopic = (json: Record<string, any>): Topic => ({
 const mapJsonToTopicResponse = (json: Record<string, any>): TopicResponse => {
   let nextPage: URL | undefined = undefined;
   if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL));
+    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
   }
 
   return {
@@ -261,7 +261,7 @@ const mapJsonToTopicResponse = (json: Record<string, any>): TopicResponse => {
 const mapJsonToTopicItemsResponse = (json: Record<string, any>): TopicItemsResponse => {
   let nextPage: URL | undefined = undefined;
   if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL));
+    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
   }
 
   return {

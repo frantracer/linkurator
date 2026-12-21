@@ -5,7 +5,7 @@ import {useParams} from "next/navigation";
 import AuthLayout from "../../../../components/organism/AuthLayout";
 import React, {useEffect, useState} from "react";
 import {validateNewAccountRequest} from "../../../../services/profileService";
-import {paths} from "../../../../configuration";
+import {webPaths} from "../../../../configuration";
 import Button from "../../../../components/atoms/Button";
 import {useTranslations} from "next-intl";
 
@@ -37,15 +37,15 @@ const ValidateEmail: NextPage = () => {
       {validated === true &&
           <>
               <p role="status" className="text-sm">{t("email_validated")}</p>
-              <Button href={paths.LOGIN} fitContent={false}>{t("log_in")}</Button>
+              <Button href={webPaths.login()} fitContent={false}>{t("log_in")}</Button>
           </>
       }
       {validated === false &&
           <>
               <p role="alert" className="text-sm text-error">{t("validation_expired")}</p>
               <div className="flex flex-row gap-2">
-                  <Button href={paths.LOGIN} fitContent={false} primary={false}>{t("log_in")}</Button>
-                  <Button href={paths.REGISTER} fitContent={false}>{t("sign_up")}</Button>
+                  <Button href={webPaths.login()} fitContent={false} primary={false}>{t("log_in")}</Button>
+                  <Button href={webPaths.register()} fitContent={false}>{t("sign_up")}</Button>
               </div>
           </>
       }

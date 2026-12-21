@@ -1,4 +1,4 @@
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import {v4 as uuidv4} from 'uuid';
 import {ChatConversation, ChatMessage, ChatScope} from "../entities/Chat";
 import {mapJsonItemToSubscriptionItem} from "./subscriptionService";
@@ -47,7 +47,7 @@ export type ChatsPageResponse = {
 const mapJsonToChatsPageResponse = (json: Record<string, any>): ChatsPageResponse => {
   let nextPage: URL | undefined = undefined;
   if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL));
+    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
   }
 
   return {
@@ -87,7 +87,7 @@ const fetchChatsPage = async (url: string): Promise<ChatsPageResponse> => {
 
 export const getChats = async (search: string = "", pageSize: number = CHATS_PER_PAGE): Promise<ChatsPageResponse> => {
   const searchParam = search ? "&search=" + encodeURIComponent(search) : "";
-  return fetchChatsPage(configuration.CHATS_URL + "?page_size=" + pageSize + searchParam);
+  return fetchChatsPage(apiPaths.chats() + "?page_size=" + pageSize + searchParam);
 }
 
 export const getChatsFromUrl = async (url: string): Promise<ChatsPageResponse> => {
@@ -96,7 +96,7 @@ export const getChatsFromUrl = async (url: string): Promise<ChatsPageResponse> =
 
 export const getChat = async (conversationId: string): Promise<ChatConversation | null> => {
   try {
-    const response = await fetch(configuration.CHATS_URL + "/" + conversationId, {
+    const response = await fetch(apiPaths.chat(conversationId), {
       method: 'GET',
       credentials: 'include',
     });
@@ -144,7 +144,7 @@ export const getChat = async (conversationId: string): Promise<ChatConversation 
 
 export const deleteChat = async (conversationId: string): Promise<void> => {
   try {
-    const response = await fetch(configuration.CHATS_URL + "/" + conversationId, {
+    const response = await fetch(apiPaths.chat(conversationId), {
       method: 'DELETE',
       credentials: 'include',
     });
@@ -165,7 +165,7 @@ export const deleteChat = async (conversationId: string): Promise<void> => {
 
 export const queryAgent = async (conversationId: string, query: string, scope?: ChatScope): Promise<ChatConversation> => {
   const response = await fetch(
-    configuration.CHATS_URL + "/" + conversationId + "/messages",
+    apiPaths.chatMessages(conversationId),
     {
       method: 'POST',
       headers: {

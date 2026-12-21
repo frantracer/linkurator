@@ -21,7 +21,7 @@ import ALink from "../atoms/ALink";
 import {LogoImage} from "../atoms/LogoImage";
 import {LogoTitle} from "../atoms/LogoTitle";
 import {hideLateralMenu} from "../../utilities/lateralMenuAction";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import useProviders from "../../hooks/useProviders";
 import ProfileDropdown from "./ProfileDropdown";
 import NotificationsDropdown from "./NotificationsDropdown";
@@ -88,13 +88,13 @@ export const LateralNavigationMenu = ({children}: LateralNavigationMenuProps) =>
 
   const goToNewChat = () => {
     closeMenu();
-    router.push(paths.CHATS + "/" + uuidv4());
+    router.push(webPaths.chat(uuidv4()));
   }
 
   return (
     <Drawer id={LATERAL_NAVIGATION_MENU_ID}>
       <Sidebar>
-        <ALink href={paths.HOME}>
+        <ALink href={webPaths.home()}>
           <span className="flex flex-row items-center gap-2 px-2">
             <LogoImage/>
             <LogoTitle/>
@@ -103,10 +103,10 @@ export const LateralNavigationMenu = ({children}: LateralNavigationMenuProps) =>
         {!profile && !profileIsLoading &&
             <div className="flex flex-col gap-3 px-2">
                 <p className={"text-sm text-base-content/70"}>{t("follow_and_create")}</p>
-                <Button href={paths.REGISTER} fitContent={false} primary={true}>
+                <Button href={webPaths.register()} fitContent={false} primary={true}>
                   {t("sign_up")}
                 </Button>
-                <Button href={paths.LOGIN} fitContent={false} primary={false}>
+                <Button href={webPaths.login()} fitContent={false} primary={false}>
                   {t("log_in")}
                 </Button>
             </div>
@@ -124,24 +124,24 @@ export const LateralNavigationMenu = ({children}: LateralNavigationMenuProps) =>
         }
         {profile &&
             <nav aria-label={t("main_navigation")} className="flex flex-col gap-0.5">
-                <NavLink href={paths.HOME} selected={currentSection === 'home'} onClick={closeMenu}
+                <NavLink href={webPaths.home()} selected={currentSection === 'home'} onClick={closeMenu}
                          icon={<HomeIcon/>}>
                   {t("home")}
                 </NavLink>
-                <NavLink href={paths.TOPICS} selected={currentSection === 'topics' && !selectedTopic?.is_favorite}
+                <NavLink href={webPaths.topics()} selected={currentSection === 'topics' && !selectedTopic?.is_favorite}
                          onClick={closeMenu} icon={<RectangleGroup/>}>
                   {t("topics")}
                 </NavLink>
-                <NavLink href={paths.SUBSCRIPTIONS} selected={currentSection === 'subscriptions'} onClick={closeMenu}
+                <NavLink href={webPaths.subscriptions()} selected={currentSection === 'subscriptions'} onClick={closeMenu}
                          icon={<SubscriptionIcon/>}>
                   {t("subscriptions")}
                 </NavLink>
-                <NavLink href={paths.CURATORS} selected={currentSection === 'curators'} onClick={closeMenu}
+                <NavLink href={webPaths.curators()} selected={currentSection === 'curators'} onClick={closeMenu}
                          icon={<CuratorIcon/>}>
                   {t("curators")}
                 </NavLink>
                 <div className="relative">
-                    <NavLink href={paths.CHATS} selected={currentSection === 'chats'} onClick={closeMenu}
+                    <NavLink href={webPaths.chats()} selected={currentSection === 'chats'} onClick={closeMenu}
                              icon={<ChatBubbleIcon/>}>
                       {t("chats")}
                     </NavLink>

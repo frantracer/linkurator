@@ -9,7 +9,7 @@ import {Spinner} from "../atoms/Spinner";
 import {MagnifyingGlassIcon} from "../atoms/Icons";
 import {closeModal, openModal} from "../../utilities/modalAction";
 import {OPEN_SEARCH_PALETTE_EVENT, SearchFilter} from "../../utilities/searchPaletteAction";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import useProfile from "../../hooks/useProfile";
 import {useTopics} from "../../hooks/useTopics";
 import useSubscriptions from "../../hooks/useSubscriptions";
@@ -116,21 +116,21 @@ const SearchPalette = () => {
   const libraryRows: ResultRow[] = [
     ...(includes("topics") ? topics.filter(topic => matches(topic.name)) : []).map(topic => ({
       key: "library-topic-" + topic.uuid,
-      href: paths.TOPICS + "/" + topic.uuid,
+      href: webPaths.topic(topic.uuid),
       title: topic.name,
       subtitle: t("by_curator", {username: topic.curator.username}),
       media: <TopicIcon name={topic.name} size={"sm"}/>,
     })),
     ...(includes("subscriptions") ? subscriptions.filter(sub => matches(sub.name)) : []).map(sub => ({
       key: "library-subscription-" + sub.uuid,
-      href: paths.SUBSCRIPTIONS + "/" + sub.uuid,
+      href: webPaths.subscription(sub.uuid),
       title: sub.name,
       subtitle: getProviderPrettyName(providers, sub.provider),
       media: <Miniature src={sub.thumbnail} alt="" badgeImage={getProviderIcon(providers, sub.provider)}/>,
     })),
     ...(includes("curators") ? curators.filter(curator => matches(curator.username)) : []).map(curator => ({
       key: "library-curator-" + curator.id,
-      href: paths.CURATORS + "/" + curator.username,
+      href: webPaths.curator(curator.username),
       title: curator.username,
       subtitle: t("curator"),
       media: <img src={curator.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover bg-neutral"/>,
@@ -145,7 +145,7 @@ const SearchPalette = () => {
 
   const subscriptionRow = (sub: Subscription, keyPrefix: string, refreshResults: () => void): ResultRow => ({
     key: keyPrefix + sub.uuid,
-    href: paths.SUBSCRIPTIONS + "/" + sub.uuid,
+    href: webPaths.subscription(sub.uuid),
     title: sub.name,
     subtitle: getProviderPrettyName(providers, sub.provider),
     media: <Miniature src={sub.thumbnail} alt="" badgeImage={getProviderIcon(providers, sub.provider)}/>,
@@ -165,7 +165,7 @@ const SearchPalette = () => {
   const discoverRows: ResultRow[] = debouncedQuery === "" ? [] : [
     ...foundTopics.topics.map(topic => ({
       key: "discover-topic-" + topic.uuid,
-      href: paths.TOPICS + "/" + topic.uuid,
+      href: webPaths.topic(topic.uuid),
       title: topic.name,
       subtitle: t("by_curator", {username: topic.curator.username}),
       media: <TopicIcon name={topic.name} size={"sm"}/>,
@@ -183,7 +183,7 @@ const SearchPalette = () => {
       subscriptionRow(sub, "discover-subscription-", foundSubscriptions.refreshSubscriptions)),
     ...foundCurators.curators.map(curator => ({
       key: "discover-curator-" + curator.id,
-      href: paths.CURATORS + "/" + curator.username,
+      href: webPaths.curator(curator.username),
       title: curator.username,
       subtitle: t("curator"),
       media: <img src={curator.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover bg-neutral"/>,

@@ -2,7 +2,7 @@ import React from "react";
 import {useTranslations} from "next-intl";
 import Button from "../atoms/Button";
 import {AddIcon, CheckIcon} from "../atoms/Icons";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 
 type FollowToggleButtonProps = {
   followed: boolean;
@@ -21,7 +21,7 @@ const FollowToggleButton = (
 
   if (!isLoggedIn) {
     return (
-      <Button href={paths.LOGIN} tooltip={t("follow")}>
+      <Button href={webPaths.login()} tooltip={t("follow")}>
         <AddIcon/>
         <span className={labelClass}>{t("follow")}</span>
       </Button>

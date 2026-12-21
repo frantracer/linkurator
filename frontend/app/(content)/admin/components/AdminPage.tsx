@@ -3,7 +3,7 @@
 import React, {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useTranslations} from "next-intl";
-import {paths} from "../../../../configuration";
+import {webPaths} from "../../../../configuration";
 import useProfile from "../../../../hooks/useProfile";
 import useAdmins from "../../../../hooks/useAdmins";
 import {AdminUser} from "../../../../entities/Admin";
@@ -111,7 +111,7 @@ const AdminPageComponent = () => {
 
   useEffect(() => {
     if (!profileIsLoading && !isAdmin) {
-      router.replace(paths.HOME);
+      router.replace(webPaths.home());
     }
   }, [profileIsLoading, isAdmin, router]);
 

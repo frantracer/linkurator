@@ -26,7 +26,7 @@ import FilterToggleButton from "../../../../../components/molecules/FilterToggle
 import useFilterBarVisibility from "../../../../../hooks/useFilterBarVisibility";
 import ContentFilterBar from "../../../../../components/organism/ContentFilterBar";
 import ContentItemCardGrid from "../../../../../components/organism/ContentItemCardGrid";
-import {paths, SUBSCRIPTIONS_PROVIDER_PARAM} from "../../../../../configuration";
+import {webPaths, SUBSCRIPTIONS_PROVIDER_PARAM} from "../../../../../configuration";
 import {showEverythingFilters} from "../../../../../entities/Filters";
 import {useCurator} from "../../../../../hooks/useCurator";
 import useCuratorItems from "../../../../../hooks/useCuratorItems";
@@ -75,7 +75,7 @@ const CuratorPageComponent = ({curatorName}: { curatorName: string }) => {
     if (key === selectedSection) {
       return;
     }
-    router.push(`${paths.CURATORS}/${encodeURIComponent(curatorName)}?section=${key}`);
+    router.push(`${webPaths.curator(curatorName)}?section=${key}`);
   };
 
   const {profile, profileIsLoading: isProfileLoading} = useProfile();

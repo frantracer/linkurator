@@ -4,7 +4,7 @@ import {SubscriptionItem} from "../../entities/SubscriptionItem";
 import useAgoText from "../../hooks/useAgoText";
 import {formatDuration} from "../../utilities/duration";
 import {InteractionType, interactWithItem, removeInteractionWithItem,} from "../../services/interactionService";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import Link from "next/link";
 import {useInView} from "react-intersection-observer";
 import {
@@ -229,7 +229,7 @@ const ContentItemCard = (
         <div className="flex flex-row items-center gap-2 text-xs text-base-content/70 min-w-0">
           {withSubscription &&
               <Link className="flex flex-row items-center gap-1.5 min-w-0 hover:text-primary"
-                    href={paths.SUBSCRIPTIONS + "/" + item.subscription.uuid}>
+                    href={webPaths.subscription(item.subscription.uuid)}>
                   <Miniature src={item.subscription.thumbnail} alt=""
                              badgeImage={getProviderIcon(providers, item.subscription.provider)}/>
                   <span className="truncate">{item.subscription.name}</span>
@@ -243,7 +243,7 @@ const ContentItemCard = (
                 <AvatarGroup users={item.recommended_by.map(
                   ({curator}) => ({
                     id: curator.id, username: curator.username, avatarUrl: curator.avatar_url, onClick: () => {
-                      router.push(paths.CURATORS + "/" + curator.username);
+                      router.push(webPaths.curator(curator.username));
                     }
                   })
                 )} maxDisplay={3}/>

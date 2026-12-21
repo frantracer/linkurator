@@ -14,7 +14,7 @@ import {useTranslations} from "next-intl";
 import {LinkedinIcon, GithubIcon} from "../components/atoms/Icons";
 import {useEffect} from "react";
 import useProfile from "../hooks/useProfile";
-import {paths} from "../configuration";
+import {webPaths} from "../configuration";
 import TopicIcon from "../components/atoms/TopicIcon";
 import {useRouter} from "next/navigation";
 
@@ -25,7 +25,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (!profileIsLoading && profile) {
-      router.push(paths.HOME);
+      router.push(webPaths.home());
     }
   }, [router, profile, profileIsLoading]);
 
@@ -75,10 +75,10 @@ export default function LandingPage() {
           </Link>
         </nav>
         <div className="flex flex-row items-center gap-1 sm:gap-2 shrink-0">
-          <Button href={paths.LOGIN} primary={false} borderless={true}>
+          <Button href={webPaths.login()} primary={false} borderless={true}>
             {t("log_in")}
           </Button>
-          <Button href={paths.REGISTER}>
+          <Button href={webPaths.register()}>
             {t("sign_up")}
           </Button>
         </div>
@@ -97,8 +97,8 @@ export default function LandingPage() {
                     {t("hero_subtitle_1")}
                   </p>
                   <div className="flex flex-row flex-wrap gap-3">
-                    <Link href={paths.REGISTER} className="btn btn-primary">{t("hero_cta_primary")}</Link>
-                    <Link href={paths.TOPICS + "/8b281f83-c3b0-4846-866b-a1521ed39670"} className="btn btn-ghost">
+                    <Link href={webPaths.register()} className="btn btn-primary">{t("hero_cta_primary")}</Link>
+                    <Link href={webPaths.topic("8b281f83-c3b0-4846-866b-a1521ed39670")} className="btn btn-ghost">
                       {t("hero_cta_secondary")}
                     </Link>
                   </div>

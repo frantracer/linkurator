@@ -1,6 +1,6 @@
 import React from "react";
 import {useTranslations} from "next-intl";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Subscription} from "../../entities/Subscription";
 import Avatar from "../atoms/Avatar";
 import Button from "../atoms/Button";
@@ -23,7 +23,7 @@ const SubscriptionCard = ({subscription, topicsCount, onAssign, onFollow, onUnfo
 
   return (
     <EntityCard
-      href={paths.SUBSCRIPTIONS + "/" + subscription.uuid}
+      href={webPaths.subscription(subscription.uuid)}
       title={subscription.name}
       media={<Avatar src={subscription.thumbnail} alt=""/>}
       corner={onAssign &&

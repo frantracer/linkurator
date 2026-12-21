@@ -8,7 +8,7 @@ import Button from "../../../../components/atoms/Button";
 import {InputType} from "../../../../components/atoms/InputText";
 import FormField from "../../../../components/molecules/FormField";
 import AuthLayout from "../../../../components/organism/AuthLayout";
-import {paths} from "../../../../configuration";
+import {webPaths} from "../../../../configuration";
 import {useTranslations} from "next-intl";
 
 const ChangePassword: NextPage = () => {
@@ -43,7 +43,7 @@ const ChangePassword: NextPage = () => {
       {passwordChanged === true
         ? <>
           <p role="status" className="text-sm">{t("password_changed_success")}</p>
-          <Button href={paths.LOGIN} fitContent={false}>{t("log_in")}</Button>
+          <Button href={webPaths.login()} fitContent={false}>{t("log_in")}</Button>
         </>
         : <form className="flex flex-col gap-4" onSubmit={handleChangePassword}>
           <FormField label={t("new_password")} placeholder={t("enter_new_password")} value={newPassword}

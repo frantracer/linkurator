@@ -1,6 +1,6 @@
 import {Curator} from "../entities/Curators";
 import axios from "axios";
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import {Topic} from "../entities/Topic";
 import {SubscriptionItem} from "../entities/SubscriptionItem";
 import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
@@ -23,7 +23,7 @@ export async function getCurator(username: string | null): Promise<Curator | nul
     const {
       data,
       status
-    } = await axios.get<Curator>(configuration.CURATORS_URL + "username/" + username, {withCredentials: true});
+    } = await axios.get<Curator>(apiPaths.curatorByUsername(username), {withCredentials: true});
 
     if (status === 200) {
       return data
@@ -41,7 +41,7 @@ export async function getCurators(): Promise<Curator[]> {
   const {
     data,
     status
-  } = await axios.get<Curator[]>(configuration.CURATORS_URL, {withCredentials: true});
+  } = await axios.get<Curator[]>(apiPaths.curators(), {withCredentials: true});
   if (status === 200) {
     return data
   } else {
@@ -58,7 +58,7 @@ export async function searchCurators(username: string): Promise<Curator[]> {
   const {
     data,
     status
-  } = await axios.get<Curator[]>(`${configuration.CURATORS_URL}?username=${encodeURIComponent(username)}&mine=false`, {withCredentials: true});
+  } = await axios.get<Curator[]>(`${apiPaths.curators()}?username=${encodeURIComponent(username)}&mine=false`, {withCredentials: true});
   if (status === 200) {
     return data
   } else {
@@ -70,7 +70,7 @@ export async function searchCurators(username: string): Promise<Curator[]> {
 export async function followCurator(curatorId: string): Promise<void> {
   const {
     status
-  } = await axios.post(configuration.CURATORS_URL + curatorId + "/follow", {}, {withCredentials: true});
+  } = await axios.post(apiPaths.curatorFollow(curatorId), {}, {withCredentials: true});
   if (status !== 201) {
     console.error("Error following curator", status);
   }
@@ -79,7 +79,7 @@ export async function followCurator(curatorId: string): Promise<void> {
 export async function unfollowCurator(curatorId: string): Promise<void> {
   const {
     status
-  } = await axios.delete(configuration.CURATORS_URL + curatorId + "/follow", {withCredentials: true});
+  } = await axios.delete(apiPaths.curatorFollow(curatorId), {withCredentials: true});
   if (status !== 204) {
     console.error("Error unfollowing curator", status);
   }
@@ -93,7 +93,7 @@ export async function getCuratorTopics(curatorId: string | null): Promise<Topic[
   const {
     data,
     status
-  } = await axios.get<Topic[]>(configuration.CURATORS_URL + curatorId + "/topics", {withCredentials: true});
+  } = await axios.get<Topic[]>(apiPaths.curatorTopics(curatorId), {withCredentials: true});
   if (status === 200) {
     return data
   } else {
@@ -110,7 +110,7 @@ export async function getCuratorSubscriptions(curatorId: string | null): Promise
   const {
     data,
     status
-  } = await axios.get(configuration.CURATORS_URL + curatorId + "/subscriptions", {withCredentials: true});
+  } = await axios.get(apiPaths.curatorSubscriptions(curatorId), {withCredentials: true});
   if (status === 200) {
     return (data.elements || []).map(mapJsonToSubscription);
   } else {
@@ -127,7 +127,7 @@ export async function getCuratorSuggestions(curatorId: string | null): Promise<C
   const {
     data,
     status
-  } = await axios.get(configuration.CURATORS_URL + curatorId + "/suggestions", {withCredentials: true});
+  } = await axios.get(apiPaths.curatorSuggestions(curatorId), {withCredentials: true});
   if (status !== 200) {
     throw new Error("Error retrieving curator suggestions");
   }
@@ -171,7 +171,7 @@ export async function getCuratorItems(
   const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
   const interactionsParam = interactionsToInclude.length > 0 ? "&include_interactions=" + interactionsToInclude.join(",") : "";
   const includedSubscriptionsParam = includedSubscriptions !== undefined ? "&included_subscriptions=" + includedSubscriptions.join(",") : "";
-  const url = configuration.CURATORS_URL + curatorId + "/items?" + searchParam + minDurationParam + maxDurationParam +
+  const url = apiPaths.curatorItems(curatorId) + "?" + searchParam + minDurationParam + maxDurationParam +
     interactionsParam + includedSubscriptionsParam;
 
   const {
@@ -198,7 +198,7 @@ export async function getFollowedCuratorsItems(
   const minDurationParam = minDuration !== undefined ? "&min_duration=" + minDuration : "";
   const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
   const pageSizeParam = "&page_size=" + pageSize;
-  const url = configuration.CURATORS_URL + "items?" + searchParam + minDurationParam + maxDurationParam + pageSizeParam;
+  const url = apiPaths.followedCuratorsItems() + "?" + searchParam + minDurationParam + maxDurationParam + pageSizeParam;
 
   try {
     const {data, status} = await axios.get<CuratorItemsResponse>(url, {withCredentials: true});
@@ -229,7 +229,7 @@ export async function getCuratorItemsFromUrl(url: URL): Promise<CuratorItemsResp
 const mapJsonToCuratorItemsResponse = (json: Record<string, any>): CuratorItemsResponse => {
   let nextPage: URL | undefined = undefined;
   if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL));
+    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
   }
 
   return {

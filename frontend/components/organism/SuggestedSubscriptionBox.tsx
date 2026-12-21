@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import {useTranslations} from "next-intl";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import {Subscription} from "../../entities/Subscription";
 import {Topic, topicSorting} from "../../entities/Topic";
 import Avatar from "../atoms/Avatar";
@@ -62,7 +62,7 @@ const SuggestedSubscriptionBox = (
       <div className="flex items-start gap-3 min-w-0">
         <Avatar src={subscription.thumbnail} alt="" badgeImage={providerIcon}/>
         <div className="flex flex-col min-w-0">
-          <Link href={paths.SUBSCRIPTIONS + "/" + subscription.uuid}
+          <Link href={webPaths.subscription(subscription.uuid)}
                 className="text-sm font-semibold break-words hover:underline">{subscription.name}</Link>
           <span className="text-xs text-base-content/60 break-words">
             {providerName}

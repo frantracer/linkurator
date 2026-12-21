@@ -3,7 +3,7 @@
 import type {NextPage} from "next";
 import React, {useState} from "react";
 import Link from "next/link";
-import {configuration, paths} from "../../configuration";
+import {webPaths, apiPaths} from "../../configuration";
 import useLoginMethods from "../../hooks/useLoginMethods";
 import FullScreenSpinner from "../../components/atoms/FullScreenSpinner";
 import {useRouter} from "next/navigation";
@@ -65,9 +65,9 @@ const Register: NextPage = () => {
     setIsSubmitting(true);
     register(firstName, lastName, username, email, password).then((confirmationRequired) => {
       if (confirmationRequired) {
-        router.push(paths.REGISTER_EMAIL_SENT);
+        router.push(webPaths.registerEmailSent());
       } else {
-        router.push(`${paths.LOGIN}?registered=true`);
+        router.push(`${webPaths.login()}?registered=true`);
       }
     }).catch(() => {
       setSubmitError(t("registration_error"));
@@ -85,15 +85,15 @@ const Register: NextPage = () => {
       footer={<>
         <p className="text-xs text-base-content/70">
           {t("accept_terms")}{" "}
-          <Link className="link" href={configuration.TERMS_OF_SERVICE_URL}>{t("terms_of_service")}</Link>
+          <Link className="link" href={webPaths.termsOfService()}>{t("terms_of_service")}</Link>
           {" "}{t("and")}{" "}
-          <Link className="link" href={configuration.PRIVACY_POLICY_URL}>{t("privacy_policy")}</Link>
+          <Link className="link" href={webPaths.privacyPolicy()}>{t("privacy_policy")}</Link>
         </p>
-        <Link href={paths.LOGIN} className="link link-hover">{t("already_have_account")}</Link>
+        <Link href={webPaths.login()} className="link link-hover">{t("already_have_account")}</Link>
       </>}
     >
       {loginMethods.google && <>
-        <Button href={configuration.REGISTER_URL} fitContent={false} primary={false}>
+        <Button href={apiPaths.register()} fitContent={false} primary={false}>
           <GoogleIcon/>{t("register_with_google")}
         </Button>
         <Divider text={t("or")}/>

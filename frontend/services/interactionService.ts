@@ -1,4 +1,4 @@
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import axios from "axios";
 
 export enum InteractionType {
@@ -10,7 +10,7 @@ export enum InteractionType {
 
 export async function interactWithItem(uuid: string, interactionType: InteractionType) {
   const {data, status} = await axios.post(
-    configuration.ITEMS_URL + uuid + "/interactions/" + interactionType, {}, {withCredentials: true});
+    apiPaths.itemInteraction(uuid, interactionType), {}, {withCredentials: true});
   if (status === 201) {
     return data;
   } else {
@@ -20,7 +20,7 @@ export async function interactWithItem(uuid: string, interactionType: Interactio
 
 export async function removeInteractionWithItem(uuid: string, interactionType: InteractionType) {
   const {data, status} = await axios.delete(
-    configuration.ITEMS_URL + uuid + "/interactions/" + interactionType, {withCredentials: true});
+    apiPaths.itemInteraction(uuid, interactionType), {withCredentials: true});
   if (status === 204) {
     return data;
   } else {

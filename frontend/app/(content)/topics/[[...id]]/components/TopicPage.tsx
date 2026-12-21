@@ -20,7 +20,7 @@ import FilterToggleButton from "../../../../../components/molecules/FilterToggle
 import useFilterBarVisibility from "../../../../../hooks/useFilterBarVisibility";
 import ContentFilterBar from "../../../../../components/organism/ContentFilterBar";
 import ContentItemCardGrid from "../../../../../components/organism/ContentItemCardGrid";
-import {paths} from "../../../../../configuration";
+import {webPaths} from "../../../../../configuration";
 import {isTopicScanned} from "../../../../../entities/Topic";
 import useFilters from "../../../../../hooks/useFilters";
 import useProfile from "../../../../../hooks/useProfile";
@@ -114,7 +114,7 @@ const TopicPageComponent = ({topicId}: { topicId: string }) => {
   const deleteTopicAction = async (topicId: string) => {
     await deleteTopic(topicId);
     refreshTopics();
-    router.push(paths.TOPICS);
+    router.push(webPaths.topics());
   }
 
   useEffect(() => {
@@ -148,7 +148,7 @@ const TopicPageComponent = ({topicId}: { topicId: string }) => {
               subtitle={<>
                 {selectedTopic.is_owner
                   ? t("your_topic")
-                  : <Link className="hover:text-primary" href={paths.CURATORS + "/" + selectedTopic.curator.username}>
+                  : <Link className="hover:text-primary" href={webPaths.curator(selectedTopic.curator.username)}>
                     {t("by_curator", {username: selectedTopic.curator.username})}
                   </Link>
                 }
@@ -194,7 +194,7 @@ const TopicPageComponent = ({topicId}: { topicId: string }) => {
         {
           topicIsError && !topicIsLoading &&
             <EmptyStateBox title={t("topic_not_found")} message={t("not_found_message")}>
-                <Button href={paths.TOPICS}>{t("browse_topics")}</Button>
+                <Button href={webPaths.topics()}>{t("browse_topics")}</Button>
             </EmptyStateBox>
         }
         {

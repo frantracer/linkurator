@@ -1,5 +1,5 @@
 import axios from "axios";
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import {Notification, NotificationItem, NotificationType} from "../entities/Notification";
 import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
 
@@ -92,12 +92,12 @@ const mapJsonToNotificationsResponse = (json: NotificationsPageJson): Notificati
     elements: json.elements
       .map(mapJsonToNotification)
       .filter((notification): notification is Notification => notification !== undefined),
-    nextPage: json.next_page ? replaceBaseUrl(new URL(json.next_page), new URL(configuration.API_BASE_URL)) : undefined,
+    nextPage: json.next_page ? replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base())) : undefined,
   };
 }
 
 export async function getNotifications(url: URL | undefined): Promise<NotificationsResponse> {
-  const requestUrl = url ? url.toString() : configuration.NOTIFICATIONS_URL;
+  const requestUrl = url ? url.toString() : apiPaths.notifications();
   try {
     const {data, status} = await axios.get<NotificationsPageJson>(requestUrl, {withCredentials: true});
     if (status === 200) {
@@ -113,7 +113,7 @@ export async function getNotifications(url: URL | undefined): Promise<Notificati
 export async function getUnreadNotificationsCount(): Promise<number> {
   try {
     const {data, status} = await axios.get<UnreadNotificationsCountJson>(
-      configuration.NOTIFICATIONS_UNREAD_COUNT_URL, {withCredentials: true});
+      apiPaths.notificationsUnreadCount(), {withCredentials: true});
     if (status === 200) {
       return data.count;
     }
@@ -124,7 +124,7 @@ export async function getUnreadNotificationsCount(): Promise<number> {
 }
 
 export async function markAllNotificationsAsRead(): Promise<void> {
-  const {status} = await axios.post(configuration.NOTIFICATIONS_READ_URL, {}, {withCredentials: true});
+  const {status} = await axios.post(apiPaths.notificationsRead(), {}, {withCredentials: true});
   if (status !== 204) {
     throw new Error("Error marking notifications as read");
   }

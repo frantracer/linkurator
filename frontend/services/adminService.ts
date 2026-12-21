@@ -1,5 +1,5 @@
 import axios from "axios";
-import {configuration} from "../configuration";
+import {apiPaths} from "../configuration";
 import {AdminStatistics, AdminUser, ProviderCounts} from "../entities/Admin";
 
 type ProviderCountsJson = {
@@ -59,7 +59,7 @@ const mapJsonToAdminUser = (json: AdminUserJson): AdminUser => {
 }
 
 export async function getAdminStatistics(): Promise<AdminStatistics> {
-  const {data} = await axios.get<AdminStatisticsJson>(configuration.ADMIN_STATISTICS_URL, {withCredentials: true});
+  const {data} = await axios.get<AdminStatisticsJson>(apiPaths.adminStatistics(), {withCredentials: true});
   return mapJsonToAdminStatistics(data);
 }
 
@@ -67,7 +67,7 @@ export async function searchUsers(username: string): Promise<AdminUser[]> {
   if (!username.trim()) {
     return [];
   }
-  const {data} = await axios.get<AdminUserJson[]>(configuration.ADMIN_USERS_URL, {
+  const {data} = await axios.get<AdminUserJson[]>(apiPaths.adminUsers(), {
     params: {username: username.trim()},
     withCredentials: true,
   });
@@ -75,14 +75,14 @@ export async function searchUsers(username: string): Promise<AdminUser[]> {
 }
 
 export async function getAdmins(): Promise<AdminUser[]> {
-  const {data} = await axios.get<AdminUserJson[]>(configuration.ADMIN_ADMINS_URL, {withCredentials: true});
+  const {data} = await axios.get<AdminUserJson[]>(apiPaths.adminAdmins(), {withCredentials: true});
   return data.map(mapJsonToAdminUser);
 }
 
 export async function grantAdmin(userId: string): Promise<void> {
-  await axios.post(`${configuration.ADMIN_ADMINS_URL}/${userId}`, {}, {withCredentials: true});
+  await axios.post(apiPaths.adminAdmin(userId), {}, {withCredentials: true});
 }
 
 export async function revokeAdmin(userId: string): Promise<void> {
-  await axios.delete(`${configuration.ADMIN_ADMINS_URL}/${userId}`, {withCredentials: true});
+  await axios.delete(apiPaths.adminAdmin(userId), {withCredentials: true});
 }

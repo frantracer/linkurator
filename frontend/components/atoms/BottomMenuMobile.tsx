@@ -7,7 +7,7 @@ import {ChatBubbleIcon, HomeIcon, MagnifyingGlassIcon, MenuIcon, RectangleGroup}
 import {showLateralMenu} from "../../utilities/lateralMenuAction";
 import {LATERAL_NAVIGATION_MENU_ID} from "../organism/LateralNavigationMenu";
 import {openSearchPalette} from "../../utilities/searchPaletteAction";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import useProfile from "../../hooks/useProfile";
 import useUnreadNotificationsCount from "../../hooks/useUnreadNotificationsCount";
 
@@ -30,9 +30,9 @@ const BottomMenuMobile = () => {
   const {profile} = useProfile();
   const {unreadCount} = useUnreadNotificationsCount(profile);
 
-  const isHome = pathname === paths.HOME;
-  const isTopics = pathname.startsWith(paths.TOPICS);
-  const isChats = pathname.startsWith(paths.CHATS);
+  const isHome = pathname === webPaths.home();
+  const isTopics = pathname.startsWith(webPaths.topics());
+  const isChats = pathname.startsWith(webPaths.chats());
 
   return (
     <nav
@@ -46,11 +46,11 @@ const BottomMenuMobile = () => {
               <span className="absolute top-1 right-2 w-2.5 h-2.5 rounded-full bg-primary border-2 border-base-100"/>}
         </span>
       </button>
-      <Link href={paths.TOPICS} className={tabClass(isTopics)} aria-current={isTopics ? "page" : undefined}
+      <Link href={webPaths.topics()} className={tabClass(isTopics)} aria-current={isTopics ? "page" : undefined}
             aria-label={t("topics")} title={t("topics")}>
         <span className={iconClass(isTopics)}><RectangleGroup/></span>
       </Link>
-      <Link href={paths.HOME} className={tabClass(isHome)} aria-current={isHome ? "page" : undefined}
+      <Link href={webPaths.home()} className={tabClass(isHome)} aria-current={isHome ? "page" : undefined}
             aria-label={t("home")} title={t("home")}>
         <span className={iconClass(isHome)}><HomeIcon/></span>
       </Link>
@@ -58,7 +58,7 @@ const BottomMenuMobile = () => {
               onClick={() => openSearchPalette()}>
         <span className={iconClass(false)}><MagnifyingGlassIcon/></span>
       </button>
-      <Link href={paths.CHATS} className={tabClass(isChats)} aria-current={isChats ? "page" : undefined}
+      <Link href={webPaths.chats()} className={tabClass(isChats)} aria-current={isChats ? "page" : undefined}
             aria-label={t("chats")} title={t("chats")}>
         <span className={iconClass(isChats)}><ChatBubbleIcon/></span>
       </Link>

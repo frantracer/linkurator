@@ -6,7 +6,7 @@ import Link from "next/link";
 import useProfile from "../../hooks/useProfile";
 import useLoginMethods from "../../hooks/useLoginMethods";
 import FullScreenSpinner from "../../components/atoms/FullScreenSpinner";
-import {configuration, paths} from "../../configuration";
+import {webPaths, apiPaths} from "../../configuration";
 import {useRouter, useSearchParams} from "next/navigation";
 import {useQueryClient} from "@tanstack/react-query";
 import Button from "../../components/atoms/Button";
@@ -48,7 +48,7 @@ const Login: NextPage = () => {
 
   useEffect(() => {
     if (!profileIsLoading && profile) {
-      router.push(paths.HOME)
+      router.push(webPaths.home())
     }
   }, [router, profile, profileIsLoading]);
 
@@ -58,7 +58,7 @@ const Login: NextPage = () => {
     setLoginError(undefined);
     login(email, password).then(() => {
       queryClient.removeQueries({queryKey: ['profile']});
-      router.push(paths.HOME);
+      router.push(webPaths.home());
     }).catch(() => {
       setLoginError(t("incorrect_email_or_password"));
       setIsSubmitting(false);
@@ -73,7 +73,7 @@ const Login: NextPage = () => {
     <AuthLayout
       title={t("log_in")}
       footer={
-        <Link href={paths.REGISTER} className="link link-hover">
+        <Link href={webPaths.register()} className="link link-hover">
           {t("no_account_sign_up")} <b>{t("sign_up")}</b>
         </Link>
       }
@@ -82,7 +82,7 @@ const Login: NextPage = () => {
         <LoginNotices/>
       </Suspense>
       {loginMethods.google && <>
-        <Button href={configuration.LOGIN_URL} fitContent={false} primary={false}>
+        <Button href={apiPaths.login()} fitContent={false} primary={false}>
           <GoogleIcon/>{t("log_in_with_google")}
         </Button>
         <Divider text={t("or")}/>
@@ -93,7 +93,7 @@ const Login: NextPage = () => {
         <FormField label={t("password")} placeholder={t("enter_password")} value={password} onChange={setPassword}
                    inputType={InputType.PASSWORD} autoComplete={"current-password"} name={"password"}
                    required={true} error={loginError}/>
-        <Link href={paths.FORGOT_PASSWORD} className="self-end -mt-2 text-xs link link-hover text-base-content/70">
+        <Link href={webPaths.forgotPassword()} className="self-end -mt-2 text-xs link link-hover text-base-content/70">
           {t("forgot_password")}
         </Link>
         <Button submit={true} fitContent={false} disabled={isSubmitting}>

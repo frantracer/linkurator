@@ -2,7 +2,7 @@ import {Topic} from "../../entities/Topic";
 import Miniature from "../atoms/Miniature";
 import NavLink from "../atoms/NavLink";
 import TopicIcon from "../atoms/TopicIcon";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 import React from "react";
 import {useTranslations} from "next-intl";
 
@@ -29,7 +29,7 @@ const LateralTopicList = ({topics, selectedTopic, onOpenTopic}: LateralTopicList
       {favoriteTopics.map(topic => (
         <NavLink
           key={topic.uuid}
-          href={paths.TOPICS + "/" + topic.uuid}
+          href={webPaths.topic(topic.uuid)}
           selected={topic.uuid === selectedTopic?.uuid}
           onClick={onOpenTopic}
           icon={<TopicIcon name={topic.name} size={"xs"}/>}

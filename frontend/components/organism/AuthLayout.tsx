@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import {paths} from "../../configuration";
+import {webPaths} from "../../configuration";
 
 type AuthLayoutProps = {
   title: string;
@@ -12,7 +12,7 @@ type AuthLayoutProps = {
 const AuthLayout = ({title, subtitle, footer, children}: AuthLayoutProps) => {
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center gap-6 px-4 py-10 bg-base-200">
-      <Link href={paths.LANDING} className="flex flex-row items-center gap-2 text-xl font-bold">
+      <Link href={webPaths.landing()} className="flex flex-row items-center gap-2 text-xl font-bold">
         <img src="/logo_v1_medium.png" alt="" className="w-9 h-9"/>
         Linkurator
       </Link>
