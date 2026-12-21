@@ -29,6 +29,9 @@ class GoogleWebCredentials(BaseModel):
     redirect_uris: list[str]
     javascript_origins: list[str]
 
+    def are_configured(self) -> bool:
+        return bool(self.client_id and self.client_secret)
+
 
 class GoogleOAuth(BaseModel):
     web: GoogleWebCredentials

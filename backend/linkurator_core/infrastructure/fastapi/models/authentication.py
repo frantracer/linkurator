@@ -1,4 +1,8 @@
-from pydantic import Field, RootModel
+from pydantic import BaseModel, Field, RootModel
+
+
+class LoginMethodsSchema(BaseModel):
+    google: bool
 
 
 class PasswordWith64HexCharacters(RootModel):  # type: ignore

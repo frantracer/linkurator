@@ -15,6 +15,7 @@ const PROVIDERS_URL = `${API_BASE_URL}/providers/`;
 const LOGIN_URL = `${API_BASE_URL}/login/?redirect_uri=${encodeURI(WEB_HOME_URL)}`;
 const LOGOUT_URL = `${API_BASE_URL}/logout/?redirect_uri=${encodeURI(WEB_LOGIN_URL)}`;
 const LOGIN_EMAIL_URL = `${API_BASE_URL}/login_email`;
+const LOGIN_METHODS_URL = `${API_BASE_URL}/login_methods`;
 const REGISTER_URL = `${API_BASE_URL}/register/?redirect_uri=${encodeURI(WEB_HOME_URL)}`;
 const SUBSCRIPTIONS_WEB_URL = `${WEB_BASE_URL}/subscriptions`;
 const SUBSCRIPTIONS_PROVIDER_PARAM = "provider";
@@ -47,6 +48,7 @@ const configuration = {
   PROFILE_URL,
   LOGIN_URL,
   LOGIN_EMAIL_URL,
+  LOGIN_METHODS_URL,
   LOGOUT_URL,
   REGISTER_URL,
   REGISTER_EMAIL_URL: `${API_BASE_URL}/register_email/`,

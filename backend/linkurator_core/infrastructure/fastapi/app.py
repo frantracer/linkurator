@@ -320,6 +320,7 @@ def app_handlers() -> Handlers:
             request_repository=password_change_request_repository),
         google_client=account_service,
         google_youtube_client=youtube_account_service,
+        google_login_enabled=settings.google.oauth.web.are_configured(),
         get_user_subscriptions=GetUserSubscriptionsHandler(subscription_repository, user_repository),
         follow_subscription_handler=FollowSubscriptionHandler(subscription_repository, user_repository),
         unfollow_subscription_handler=UnfollowSubscriptionHandler(

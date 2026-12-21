@@ -76,6 +76,7 @@ from linkurator_core.domain.users.session import Session
 from linkurator_core.domain.users.user import User, Username
 from linkurator_core.infrastructure.fastapi.create_app import Handlers, create_app_from_handlers
 from linkurator_core.infrastructure.fastapi.routers.authentication import check_basic_auth
+from linkurator_core.infrastructure.google.account_service import GoogleAccountService
 
 USER_UUID = uuid.UUID("8efe1fe3-906d-4aa4-8fbe-b47810c197d8")
 
@@ -98,6 +99,7 @@ def dummy_handlers() -> Handlers:
         change_password_from_request=AsyncMock(),
         google_client=AsyncMock(),
         google_youtube_client=AsyncMock(),
+        google_login_enabled=True,
         get_subscription=AsyncMock(),
         get_user_subscriptions=AsyncMock(),
         find_subscriptions_by_name_handler=AsyncMock(),
@@ -166,6 +168,48 @@ def test_health_returns_200(handlers: Handlers) -> None:
 
     response = client.get("/health")
     assert response.content == b'"OK"'
+    assert response.status_code == 200
+
+
+def test_login_methods_returns_google_enabled(handlers: Handlers) -> None:
+    client = TestClient(create_app_from_handlers(handlers))
+
+    response = client.get("/login_methods")
+    assert response.status_code == 200
+    assert response.json() == {"google": True}
+
+
+def test_login_methods_returns_google_disabled(handlers: Handlers) -> None:
+    handlers.google_login_enabled = False
+    client = TestClient(create_app_from_handlers(handlers))
+
+    response = client.get("/login_methods")
+    assert response.status_code == 200
+    assert response.json() == {"google": False}
+
+
+@pytest.mark.parametrize("path", ["/login", "/login_auth?code=code", "/register", "/register_auth?code=code"])
+def test_google_oauth_endpoints_return_404_when_google_login_is_disabled(handlers: Handlers, path: str) -> None:
+    validate_token_without_session = AsyncMock(spec=ValidateTokenHandler)
+    validate_token_without_session.handle.return_value = None
+    google_client = AsyncMock(spec=GoogleAccountService)
+    handlers.google_login_enabled = False
+    handlers.validate_token = validate_token_without_session
+    handlers.google_client = google_client
+    client = TestClient(create_app_from_handlers(handlers))
+
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 404
+    google_client.authorization_url.assert_not_called()
+    google_client.validate_code.assert_not_called()
+
+
+def test_login_with_valid_session_works_when_google_login_is_disabled(handlers: Handlers) -> None:
+    handlers.google_login_enabled = False
+    client = TestClient(create_app_from_handlers(handlers))
+    client.cookies.set("token", "token")
+
+    response = client.get("/login", follow_redirects=False)
     assert response.status_code == 200
 
 

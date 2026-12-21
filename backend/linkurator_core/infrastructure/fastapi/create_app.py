@@ -124,6 +124,7 @@ class Handlers:  # pylint: disable=too-many-instance-attributes
     change_password_from_request: ChangePasswordFromRequest
     google_client: GoogleAccountService
     google_youtube_client: GoogleAccountService
+    google_login_enabled: bool
     get_subscription: GetSubscriptionHandler
     get_user_subscriptions: GetUserSubscriptionsHandler
     find_subscriptions_by_name_handler: FindSubscriptionsByNameOrUrlHandler
@@ -222,6 +223,7 @@ def create_app_from_handlers(handlers: Handlers, cors_origins: list[str] | None 
             validate_new_user_request=handlers.validate_new_user_request,
             request_password_change=handlers.request_password_change,
             change_password_from_request=handlers.change_password_from_request,
+            google_login_enabled=handlers.google_login_enabled,
         ),
     )
     app.include_router(

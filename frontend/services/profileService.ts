@@ -1,6 +1,7 @@
 import {configuration} from "../configuration";
 import axios, {HttpStatusCode} from "axios";
 import * as crypto from 'crypto';
+import {LoginMethods} from "../entities/LoginMethods";
 
 export type Profile = {
   first_name: string
@@ -26,6 +27,20 @@ export async function getProfile(): Promise<Profile | null> {
     }
   } catch (error) {
     return null;
+  }
+}
+
+const LOGIN_METHODS_TIMEOUT_IN_MS = 3000;
+const FALLBACK_LOGIN_METHODS: LoginMethods = {google: false};
+
+export async function getLoginMethods(): Promise<LoginMethods> {
+  try {
+    const {data} = await axios.get<LoginMethods>(configuration.LOGIN_METHODS_URL,
+      {timeout: LOGIN_METHODS_TIMEOUT_IN_MS});
+    return {google: data.google};
+  } catch (error) {
+    console.error("Unable to get login methods", error);
+    return FALLBACK_LOGIN_METHODS;
   }
 }
 

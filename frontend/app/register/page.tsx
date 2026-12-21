@@ -4,6 +4,8 @@ import type {NextPage} from "next";
 import React, {useState} from "react";
 import Link from "next/link";
 import {configuration, paths} from "../../configuration";
+import useLoginMethods from "../../hooks/useLoginMethods";
+import FullScreenSpinner from "../../components/atoms/FullScreenSpinner";
 import {useRouter} from "next/navigation";
 import Button from "../../components/atoms/Button";
 import {GoogleIcon} from "../../components/atoms/Icons";
@@ -26,6 +28,7 @@ type FieldErrors = {
 const Register: NextPage = () => {
   const t = useTranslations("common");
   const router = useRouter();
+  const {loginMethods} = useLoginMethods();
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
@@ -72,6 +75,10 @@ const Register: NextPage = () => {
     })
   }
 
+  if (!loginMethods) {
+    return <FullScreenSpinner/>;
+  }
+
   return (
     <AuthLayout
       title={t("new_account")}
@@ -85,10 +92,12 @@ const Register: NextPage = () => {
         <Link href={paths.LOGIN} className="link link-hover">{t("already_have_account")}</Link>
       </>}
     >
-      <Button href={configuration.REGISTER_URL} fitContent={false} primary={false}>
-        <GoogleIcon/>{t("register_with_google")}
-      </Button>
-      <Divider text={t("or")}/>
+      {loginMethods.google && <>
+        <Button href={configuration.REGISTER_URL} fitContent={false} primary={false}>
+          <GoogleIcon/>{t("register_with_google")}
+        </Button>
+        <Divider text={t("or")}/>
+      </>}
       <form className="flex flex-col gap-4" onSubmit={handleRegister} noValidate={true}>
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t("name")} placeholder={t("enter_name")} value={firstName} onChange={setFirstName}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, {useEffect, useState} from "react";
+import FullScreenSpinner from "./FullScreenSpinner";
 
 type ClientOnlyProps = {
   children: React.ReactNode;
@@ -14,11 +15,7 @@ const ClientOnly = ({children}: ClientOnlyProps) => {
   }, []);
 
   if (!mounted) {
-    return (
-      <div className="flex items-center justify-center h-dvh w-dvw">
-        <span className="loading loading-spinner loading-lg"/>
-      </div>
-    );
+    return <FullScreenSpinner/>;
   }
 
   return <>{children}</>;

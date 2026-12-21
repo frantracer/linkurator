@@ -23,7 +23,10 @@ from linkurator_core.domain.common.exceptions import InvalidRegistrationRequestE
 from linkurator_core.domain.users.session import Session
 from linkurator_core.domain.users.user import Username
 from linkurator_core.infrastructure.fastapi.models import default_responses
-from linkurator_core.infrastructure.fastapi.models.authentication import PasswordWith64HexCharacters
+from linkurator_core.infrastructure.fastapi.models.authentication import (
+    LoginMethodsSchema,
+    PasswordWith64HexCharacters,
+)
 from linkurator_core.infrastructure.fastapi.models.default_responses import EmptyResponse
 from linkurator_core.infrastructure.google.account_service import GoogleAccountService
 
@@ -130,8 +133,18 @@ def get_router(  # pylint: disable=too-many-statements
         validate_new_user_request: ValidateNewUserRequest,
         request_password_change: RequestPasswordChange,
         change_password_from_request: ChangePasswordFromRequest,
+        google_login_enabled: bool,
 ) -> APIRouter:
     router = APIRouter()
+
+    def ensure_google_login_enabled() -> None:
+        if not google_login_enabled:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Google login is not available")
+
+    @router.get("/login_methods")
+    async def login_methods() -> LoginMethodsSchema:
+        """Login methods available besides email and password."""
+        return LoginMethodsSchema(google=google_login_enabled)
 
     @router.get("/login",
                 response_model=Session,
@@ -153,6 +166,7 @@ def get_router(  # pylint: disable=too-many-statements
             valid_session = await validate_token.handle(access_token=token)
 
         if valid_session is None:
+            ensure_google_login_enabled()
             oauth_url = google_client.authorization_url(
                 scopes=["email"],
                 redirect_uri=urljoin(str(request.base_url), "/login_auth"),
@@ -163,6 +177,7 @@ def get_router(  # pylint: disable=too-many-statements
 
     @router.get("/login_auth")
     async def login_auth(request: Request, code: str | None = None, error: str | None = None) -> Any:
+        ensure_google_login_enabled()
         redirect_uri = request.cookies.get(REDIRECT_URI_NAME)
 
         if error is not None:
@@ -199,6 +214,7 @@ def get_router(  # pylint: disable=too-many-statements
     @router.get("/register")
     async def register(request: Request, redirect_uri: str | None = None) -> Any:
         """Login endpoint."""
+        ensure_google_login_enabled()
         scopes = ["profile", "email", "openid"]
         oauth_url = google_client.authorization_url(
             scopes=scopes,
@@ -209,6 +225,7 @@ def get_router(  # pylint: disable=too-many-statements
     @router.get("/register_auth")
     async def register_auth(request: Request, code: str | None = None, error: str | None = None) -> Any:
         """Auth endpoint."""
+        ensure_google_login_enabled()
         redirect_uri = request.cookies.get(REDIRECT_URI_NAME)
 
         auth_error: str

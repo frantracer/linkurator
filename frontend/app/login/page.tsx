@@ -4,6 +4,8 @@ import type {NextPage} from "next";
 import React, {Suspense, useEffect, useState} from "react";
 import Link from "next/link";
 import useProfile from "../../hooks/useProfile";
+import useLoginMethods from "../../hooks/useLoginMethods";
+import FullScreenSpinner from "../../components/atoms/FullScreenSpinner";
 import {configuration, paths} from "../../configuration";
 import {useRouter, useSearchParams} from "next/navigation";
 import {useQueryClient} from "@tanstack/react-query";
@@ -36,6 +38,7 @@ const Login: NextPage = () => {
   const t = useTranslations("common");
   const router = useRouter();
   const {profile, profileIsLoading} = useProfile();
+  const {loginMethods} = useLoginMethods();
 
   const queryClient = useQueryClient();
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
@@ -62,6 +65,10 @@ const Login: NextPage = () => {
     });
   }
 
+  if (!loginMethods) {
+    return <FullScreenSpinner/>;
+  }
+
   return (
     <AuthLayout
       title={t("log_in")}
@@ -74,10 +81,12 @@ const Login: NextPage = () => {
       <Suspense>
         <LoginNotices/>
       </Suspense>
-      <Button href={configuration.LOGIN_URL} fitContent={false} primary={false}>
-        <GoogleIcon/>{t("log_in_with_google")}
-      </Button>
-      <Divider text={t("or")}/>
+      {loginMethods.google && <>
+        <Button href={configuration.LOGIN_URL} fitContent={false} primary={false}>
+          <GoogleIcon/>{t("log_in_with_google")}
+        </Button>
+        <Divider text={t("or")}/>
+      </>}
       <form className="flex flex-col gap-4" onSubmit={handleLogin}>
         <FormField label={t("email")} placeholder={t("insert_email")} value={email} onChange={setEmail}
                    inputType={InputType.EMAIL} autoComplete={"email"} name={"email"} required={true}/>
