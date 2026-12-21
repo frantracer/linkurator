@@ -31,7 +31,6 @@ import {openSearchPalette} from "../../utilities/searchPaletteAction";
 import LateralTopicList from "./LateralTopicList";
 import {v4 as uuidv4} from 'uuid';
 import ImportSubscriptionsModal from "./ImportSubscriptionsModal";
-import {scrollToDrawerTop} from "../../utilities/scrollToDrawerTop";
 
 export const LATERAL_NAVIGATION_MENU_ID = 'lateral-navigation-menu';
 
@@ -80,11 +79,6 @@ export const LateralNavigationMenu = ({children}: LateralNavigationMenuProps) =>
 
   const closeMenu = () => {
     hideLateralMenu(LATERAL_NAVIGATION_MENU_ID)
-  }
-
-  const openTopic = () => {
-    closeMenu();
-    scrollToDrawerTop();
   }
 
   const openSearch = () => {
@@ -161,7 +155,7 @@ export const LateralNavigationMenu = ({children}: LateralNavigationMenuProps) =>
         }
         {profile &&
             <div className={"flex flex-col overflow-y-auto overflow-x-hidden mb-auto"}>
-                <LateralTopicList topics={topics} selectedTopic={selectedTopic} onOpenTopic={openTopic}/>
+                <LateralTopicList topics={topics} selectedTopic={selectedTopic} onOpenTopic={closeMenu}/>
             </div>
         }
         {profile &&
