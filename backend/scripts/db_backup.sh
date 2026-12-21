@@ -130,13 +130,30 @@ elif [ "$ACTION" = "restore" ]; then
   log "Downloading backup s3://${R2_BUCKET}/${KEY}"
   aws s3 cp "s3://${R2_BUCKET}/${KEY}" "$LOCAL_FILE" --endpoint-url "$R2_ENDPOINT"
 
+  # Otherwise they reconnect mid-restore and the api would run its migrations on a half-restored database
+  STOPPED_CONTAINERS=$(docker ps --format '{{.Names}}' --filter name='^linkurator-(api|processor)$')
+  if [ -n "$STOPPED_CONTAINERS" ]; then
+    log "Stopping $(echo $STOPPED_CONTAINERS)"
+    docker stop $STOPPED_CONTAINERS > /dev/null
+  fi
+
+  # Dropping the whole database, rather than only the objects in the dump, keeps tables
+  # created by migrations newer than the backup from surviving the restore
+  log "Recreating database 'main'"
+  docker exec -e PGPASSWORD="$POSTGRES_PASS" linkurator-postgres \
+    psql --username "$POSTGRES_USER" --dbname postgres -v ON_ERROR_STOP=1 \
+    -c 'DROP DATABASE IF EXISTS main WITH (FORCE)' -c 'CREATE DATABASE main'
+
   log "Restoring database 'main' from $LOCAL_FILE"
-  # pg_restore exits 1 whenever it reports any ignored error
-  # it is not allowed to abort the script here
   docker exec -i -e PGPASSWORD="$POSTGRES_PASS" linkurator-postgres \
-    pg_restore --username "$POSTGRES_USER" --clean --if-exists --no-owner --dbname main < "$LOCAL_FILE" || true
+    pg_restore --username "$POSTGRES_USER" --no-owner --exit-on-error --dbname main < "$LOCAL_FILE"
 
   rm "$LOCAL_FILE"
+
+  if [ -n "$STOPPED_CONTAINERS" ]; then
+    log "Starting $(echo $STOPPED_CONTAINERS)"
+    docker start $STOPPED_CONTAINERS > /dev/null
+  fi
 
   log "Restored from: $KEY"
 fi
