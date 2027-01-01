@@ -1,13 +1,14 @@
 import asyncio
 import uuid
 from copy import copy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List
 from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
 
 from linkurator_core.application.subscriptions.update_subscription_items_handler import UpdateSubscriptionItemsHandler
+from linkurator_core.domain.common.exceptions import InvalidYoutubeRssFeedError
 from linkurator_core.domain.common.mock_factory import mock_sub
 from linkurator_core.domain.common.utils import parse_url
 from linkurator_core.domain.items.item import Item
@@ -157,3 +158,62 @@ async def test_only_one_concurrent_update_is_allowed_to_run_per_subscription() -
     )
 
     assert subscription_repository.update.call_count == 1
+
+
+@pytest.mark.asyncio()
+async def test_failed_updates_are_retried_with_increasing_delays_until_one_succeeds() -> None:
+    sub1 = mock_sub()
+    subscription_service = AsyncMock(spec=SubscriptionService)
+    subscription_service.get_subscription_items.side_effect = InvalidYoutubeRssFeedError("503")
+    subscription_repository = MagicMock(spec=SubscriptionRepository)
+    subscription_repository.get.return_value = copy(sub1)
+    datetime_now = MagicMock(return_value=datetime(2027, 1, 1, tzinfo=timezone.utc))
+
+    handler = UpdateSubscriptionItemsHandler(
+        subscription_service=subscription_service,
+        subscription_repository=subscription_repository,
+        item_repository=MagicMock(spec=ItemRepository),
+        item_embedding_queue_repository=AsyncMock(spec=ItemEmbeddingQueueRepository),
+        datetime_now=datetime_now)
+
+    async def assert_next_attempt_happens_after(minutes: int) -> None:
+        previous_calls = subscription_service.get_subscription_items.call_count
+        datetime_now.return_value += timedelta(minutes=minutes, seconds=-1)
+        await handler.handle(sub1.uuid)
+        assert subscription_service.get_subscription_items.call_count == previous_calls
+        datetime_now.return_value += timedelta(seconds=1)
+        await handler.handle(sub1.uuid)
+        assert subscription_service.get_subscription_items.call_count == previous_calls + 1
+
+    await handler.handle(sub1.uuid)
+    for minutes in [5, 10, 20, 40, 60]:
+        await assert_next_attempt_happens_after(minutes)
+    assert subscription_repository.update.call_count == 0
+
+    subscription_service.get_subscription_items.side_effect = None
+    subscription_service.get_subscription_items.return_value = []
+    await assert_next_attempt_happens_after(60)
+    assert subscription_repository.update.call_count == 1
+
+    subscription_service.get_subscription_items.side_effect = InvalidYoutubeRssFeedError("503")
+    await handler.handle(sub1.uuid)
+    await assert_next_attempt_happens_after(5)
+
+
+@pytest.mark.asyncio()
+async def test_a_failed_subscription_does_not_delay_other_subscriptions() -> None:
+    subscription_service = AsyncMock(spec=SubscriptionService)
+    subscription_service.get_subscription_items.side_effect = InvalidYoutubeRssFeedError("503")
+    subscription_repository = MagicMock(spec=SubscriptionRepository)
+    subscription_repository.get.return_value = mock_sub()
+
+    handler = UpdateSubscriptionItemsHandler(
+        subscription_service=subscription_service,
+        subscription_repository=subscription_repository,
+        item_repository=MagicMock(spec=ItemRepository),
+        item_embedding_queue_repository=AsyncMock(spec=ItemEmbeddingQueueRepository))
+
+    await handler.handle(uuid.uuid4())
+    await handler.handle(uuid.uuid4())
+
+    assert subscription_service.get_subscription_items.call_count == 2
