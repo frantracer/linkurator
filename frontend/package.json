@@ -13,7 +13,7 @@
   "dependencies": {
     "@tanstack/react-query": "5.90.12",
     "@vercel/analytics": "1.4.1",
-    "axios": "1.21.0",
+    "axios": "1.22.0",
     "daisyui": "4.12.10",
     "next": "15.5.29",
     "next-intl": "4.14.9",
@@ -53,6 +53,7 @@
   },
   "resolutions": {
     "next/postcss": "8.5.32",
-    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.21"
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.25",
+    "**/parse5": "8.1.1"
   }
 }
