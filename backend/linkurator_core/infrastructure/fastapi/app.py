@@ -339,6 +339,7 @@ def app_handlers() -> Handlers:
             subscription_repository=subscription_repository,
             user_repository=user_repository),
         refresh_subscription_handler=RefreshSubscriptionHandler(
+            user_repository=user_repository,
             subscription_repository=subscription_repository,
             subscription_service=general_subscription_service,
             event_bus=event_bus,

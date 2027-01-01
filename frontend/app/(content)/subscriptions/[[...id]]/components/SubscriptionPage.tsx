@@ -175,7 +175,7 @@ const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string })
                       {isUserLogged &&
                           <MenuAction icon={<PencilIcon/>} label={t("assign")} onClick={handleAssignSubscription}/>
                       }
-                      {isUserLogged &&
+                      {profile?.is_admin &&
                           <MenuAction icon={<RefreshIcon/>} label={t("refresh")}
                                       onClick={() => handleRefreshSubscription(selectedSubscription.uuid, selectedSubscription.name)}/>
                       }

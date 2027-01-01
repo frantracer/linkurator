@@ -451,6 +451,7 @@ def get_router(  # pylint: disable=too-many-statements
     @router.post("/{sub_id}/refresh",
                  status_code=status.HTTP_204_NO_CONTENT,
                  responses={
+                     status.HTTP_401_UNAUTHORIZED: {"model": None},
                      status.HTTP_403_FORBIDDEN: {"model": None},
                      status.HTTP_404_NOT_FOUND: {"model": None},
                      status.HTTP_429_TOO_MANY_REQUESTS: {"model": None},
@@ -459,20 +460,15 @@ def get_router(  # pylint: disable=too-many-statements
             sub_id: UUID,
             session: Session | None = Depends(get_session),
     ) -> EmptyResponse:
-        """
-        Refresh the subscription information
-        :param sub_id: UUID of the subscripton included in the url
-        :param session: The session of the logged user
-        :return: UNAUTHORIZED status code if the session is invalid.
-        """
+        """Refresh the subscription information. Only available for administrators."""
         if session is None:
             raise default_responses.not_authenticated()
 
         try:
-            await refresh_subscription_handler.handle(subscription_id=sub_id)
+            await refresh_subscription_handler.handle(admin_id=session.user_id, subscription_id=sub_id)
             return EmptyResponse()
-        except PermissionError as error:
-            msg = "You don't have permissions to refresh this subscription"
+        except UserIsNotAdminError as error:
+            msg = "Only administrators can refresh a subscription"
             raise default_responses.forbidden(msg) from error
         except SubscriptionNotFoundError as error:
             msg = "Subscription not found"

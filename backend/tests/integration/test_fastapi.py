@@ -740,6 +740,29 @@ def test_mark_subscription_as_discontinued_without_authentication_returns_401(ha
     assert response.status_code == 401
 
 
+def test_refresh_subscription_returns_204(handlers: Handlers) -> None:
+    dummy_handler = AsyncMock()
+    handlers.refresh_subscription_handler = dummy_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+    subscription_id = uuid.UUID("36477a42-3874-45c8-9472-baab09204484")
+
+    response = client.post(f"/subscriptions/{subscription_id}/refresh")
+
+    assert response.status_code == 204
+    dummy_handler.handle.assert_called_once_with(admin_id=USER_UUID, subscription_id=subscription_id)
+
+
+def test_refresh_subscription_by_non_admin_returns_403(handlers: Handlers) -> None:
+    dummy_handler = AsyncMock()
+    dummy_handler.handle.side_effect = UserIsNotAdminError()
+    handlers.refresh_subscription_handler = dummy_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.post("/subscriptions/36477a42-3874-45c8-9472-baab09204484/refresh")
+
+    assert response.status_code == 403
+
+
 def test_import_opml_subscriptions_returns_200(handlers: Handlers) -> None:
     dummy_handler = AsyncMock()
     dummy_handler.handle.return_value = ImportOpmlResult(
