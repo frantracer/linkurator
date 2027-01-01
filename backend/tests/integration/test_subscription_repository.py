@@ -191,6 +191,7 @@ async def test_update_subscription(subscription_repo: SubscriptionRepository) ->
         last_published_at=datetime.fromtimestamp(0, tz=timezone.utc),
         description="test description",
         summary="subscription summary",
+        is_discontinued=False,
     )
     await subscription_repo.add(sub)
 
@@ -220,6 +221,46 @@ async def test_update_subscription(subscription_repo: SubscriptionRepository) ->
     assert updated_subscription.last_published_at == datetime(2020, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
     assert updated_subscription.description == "new description"
     assert updated_subscription.summary == "new summary"
+
+
+@pytest.mark.asyncio()
+async def test_set_subscription_discontinued(subscription_repo: SubscriptionRepository) -> None:
+    active_sub = mock_sub()
+    discontinued_sub = mock_sub()
+    await subscription_repo.add(active_sub)
+    await subscription_repo.add(discontinued_sub)
+
+    await subscription_repo.set_discontinued(discontinued_sub.uuid, is_discontinued=True)
+
+    found_active_sub = await subscription_repo.get(active_sub.uuid)
+    found_discontinued_sub = await subscription_repo.get(discontinued_sub.uuid)
+    assert found_active_sub is not None
+    assert not found_active_sub.is_discontinued
+    assert found_discontinued_sub is not None
+    assert found_discontinued_sub.is_discontinued
+
+    await subscription_repo.set_discontinued(discontinued_sub.uuid, is_discontinued=False)
+
+    found_discontinued_sub = await subscription_repo.get(discontinued_sub.uuid)
+    assert found_discontinued_sub is not None
+    assert not found_discontinued_sub.is_discontinued
+
+
+@pytest.mark.asyncio()
+async def test_update_does_not_revert_the_discontinued_mark(subscription_repo: SubscriptionRepository) -> None:
+    sub = mock_sub()
+    await subscription_repo.add(sub)
+    await subscription_repo.set_discontinued(sub.uuid, is_discontinued=True)
+
+    stale_sub = sub.model_copy()
+    stale_sub.name = "renamed"
+    stale_sub.is_discontinued = False
+    await subscription_repo.update(stale_sub)
+
+    updated_sub = await subscription_repo.get(sub.uuid)
+    assert updated_sub is not None
+    assert updated_sub.name == "renamed"
+    assert updated_sub.is_discontinued
 
 
 @pytest.mark.asyncio()

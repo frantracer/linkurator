@@ -40,6 +40,9 @@ class FindSubscriptionsWithOutdatedItemsHandler:
                 provider=provider)
 
             for subscription in outdated_subscriptions:
+                if subscription.is_discontinued:
+                    continue
+
                 sub_refresh_period = await self.calculate_subscription_refresh_period_in_minutes(subscription)
                 if subscription.scanned_at + timedelta(minutes=sub_refresh_period) < now:
                     logging.info("Found outdated items for subscription: %s - %s", subscription.uuid, subscription.name)

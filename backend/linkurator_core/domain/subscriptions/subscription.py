@@ -23,6 +23,7 @@ class Subscription(BaseModel):
     last_published_at: datetime
     description: str
     summary: str
+    is_discontinued: bool
 
     @classmethod
     def new(cls,
@@ -49,6 +50,7 @@ class Subscription(BaseModel):
             last_published_at=datetime.fromtimestamp(0, tz=timezone.utc),
             description=description,
             summary=summary or "",
+            is_discontinued=False,
         )
 
     def update_summary(self, summary: str, now_function: Callable[[], datetime] = datetime_now) -> None:

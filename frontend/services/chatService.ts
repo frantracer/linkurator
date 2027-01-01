@@ -1,7 +1,7 @@
 import {apiPaths} from "../configuration";
 import {v4 as uuidv4} from 'uuid';
 import {ChatConversation, ChatMessage, ChatScope} from "../entities/Chat";
-import {mapJsonItemToSubscriptionItem} from "./subscriptionService";
+import {mapJsonItemToSubscriptionItem, SubscriptionItemJson} from "./subscriptionService";
 import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
 import {CHATS_PER_PAGE} from "../utilities/constants";
 
@@ -118,9 +118,7 @@ export const getChat = async (conversationId: string): Promise<ChatConversation 
       content: msg.content,
       sender: msg.role,
       timestamp: new Date(msg.timestamp),
-      items: msg.items.map((item: any) => {
-        return mapJsonItemToSubscriptionItem(item)
-      }) || [],
+      items: msg.items.map((item: SubscriptionItemJson) => mapJsonItemToSubscriptionItem(item)) || [],
       topicsWereCreated: msg.topics_were_created || false,
       scope: mapJsonToChatScope(msg.scope),
     })) as ChatMessage[];

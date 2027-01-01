@@ -53,6 +53,7 @@ def mock_sub(uuid: UUID | None = None,
              scanned_at: datetime | None = None,
              external_data: dict[str, str] | None = None,
              summary: str | None = None,
+             is_discontinued: bool = False,
              ) -> Subscription:
     uuid = uuid or uuid4()
     sub = Subscription.new(
@@ -69,6 +70,7 @@ def mock_sub(uuid: UUID | None = None,
         sub.created_at = created_at
     if scanned_at is not None:
         sub.scanned_at = scanned_at
+    sub.is_discontinued = is_discontinued
     return sub
 
 

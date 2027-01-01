@@ -4,9 +4,9 @@ export type Subscription = {
   url: string;
   thumbnail: string;
   provider: string;
-  topicUuid: string;
   followed: boolean;
   isBeingScanned: boolean;
+  isDiscontinued: boolean;
 };
 
 export function isBeingScanned(scanned_at: string): boolean {

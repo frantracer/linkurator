@@ -52,6 +52,9 @@ from linkurator_core.application.subscriptions.import_spotify_subscriptions_hand
     ImportSpotifySubscriptionsHandler,
 )
 from linkurator_core.application.subscriptions.refresh_subscription_handler import RefreshSubscriptionHandler
+from linkurator_core.application.subscriptions.set_subscription_discontinued_handler import (
+    SetSubscriptionDiscontinuedHandler,
+)
 from linkurator_core.application.subscriptions.unfollow_subscription_handler import UnfollowSubscriptionHandler
 from linkurator_core.application.topics.assign_subscription_to_user_topic_handler import (
     AssignSubscriptionToTopicHandler,
@@ -339,6 +342,10 @@ def app_handlers() -> Handlers:
             subscription_repository=subscription_repository,
             subscription_service=general_subscription_service,
             event_bus=event_bus,
+        ),
+        set_subscription_discontinued_handler=SetSubscriptionDiscontinuedHandler(
+            user_repository=user_repository,
+            subscription_repository=subscription_repository,
         ),
         get_user_profile_handler=GetUserProfileHandler(user_repository),
         edit_user_profile_handler=EditUserProfile(user_repository),

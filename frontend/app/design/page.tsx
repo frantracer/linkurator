@@ -254,8 +254,8 @@ const CardSection = () => {
       thumbnail: "/logo_v1_medium.png",
       provider: 'youtube',
       isBeingScanned: false,
-      followed: true,
-      topicUuid: "98fbbe67-af08-4954-8249-15ea99e95611"
+      isDiscontinued: false,
+      followed: true
     },
     recommended: false,
     discouraged: false,

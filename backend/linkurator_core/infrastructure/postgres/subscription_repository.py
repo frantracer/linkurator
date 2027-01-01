@@ -31,6 +31,7 @@ def _row_to_domain(row: Any) -> Subscription:
         last_published_at=row["last_published_at"],
         description=row["description"],
         summary=row["summary"],
+        is_discontinued=row["is_discontinued"],
     )
 
 
@@ -45,13 +46,14 @@ class PostgresSubscriptionRepository(SubscriptionRepository):
             """
             INSERT INTO subscriptions (
                 uuid, name, provider, external_data, url, thumbnail,
-                created_at, updated_at, scanned_at, last_published_at, description, summary
-            ) VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s)
+                created_at, updated_at, scanned_at, last_published_at, description, summary, is_discontinued
+            ) VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             subscription.uuid, subscription.name, subscription.provider,
             json.dumps(subscription.external_data), str(subscription.url), str(subscription.thumbnail),
             subscription.created_at, subscription.updated_at, subscription.scanned_at,
             subscription.last_published_at, subscription.description, subscription.summary,
+            subscription.is_discontinued,
         )
 
     async def get(self, subscription_id: UUID) -> Subscription | None:
@@ -90,6 +92,12 @@ class PostgresSubscriptionRepository(SubscriptionRepository):
             subscription.created_at, subscription.updated_at, subscription.scanned_at,
             subscription.last_published_at, subscription.description, subscription.summary,
             subscription.uuid,
+        )
+
+    async def set_discontinued(self, subscription_id: UUID, is_discontinued: bool) -> None:
+        pool = await self._connector.pool()
+        await pool.execute(
+            "UPDATE subscriptions SET is_discontinued = %s WHERE uuid = %s", is_discontinued, subscription_id,
         )
 
     async def find_by_url(self, url: AnyUrl) -> Subscription | None:

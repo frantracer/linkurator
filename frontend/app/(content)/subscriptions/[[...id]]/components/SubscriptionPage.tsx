@@ -9,13 +9,16 @@ import {
   ChatBubbleIcon,
   EllipsisHorizontalIcon,
   PencilIcon,
+  PlayCircleIcon,
   RefreshIcon,
-  ShareIcon
+  ShareIcon,
+  StopCircleIcon
 } from "../../../../../components/atoms/Icons";
 import useShareLink from "../../../../../hooks/useShareLink";
 import Miniature from "../../../../../components/atoms/Miniature";
 import PageHeader from "../../../../../components/organism/PageHeader";
 import FollowToggleButton from "../../../../../components/molecules/FollowToggleButton";
+import DiscontinuedBadge from "../../../../../components/molecules/DiscontinuedBadge";
 import MenuAction from "../../../../../components/molecules/MenuAction";
 import Avatar from "../../../../../components/atoms/Avatar";
 import AssignTopicModal, {AssignTopicModalId} from "../../../../../components/organism/AssignTopicModal";
@@ -24,6 +27,7 @@ import useFilterBarVisibility from "../../../../../hooks/useFilterBarVisibility"
 import ContentFilterBar from "../../../../../components/organism/ContentFilterBar";
 import ContentItemCardGrid from "../../../../../components/organism/ContentItemCardGrid";
 import {getProviderIcon, getProviderPrettyName} from "../../../../../entities/Provider";
+import {Subscription} from "../../../../../entities/Subscription";
 import useProviders from "../../../../../hooks/useProviders";
 import useFilters from "../../../../../hooks/useFilters";
 import useProfile from "../../../../../hooks/useProfile";
@@ -34,6 +38,7 @@ import {useTopics} from "../../../../../hooks/useTopics";
 import {
   followSubscription,
   refreshSubscription,
+  setSubscriptionDiscontinued,
   unfollowSubscription
 } from "../../../../../services/subscriptionService";
 import {openModal} from "../../../../../utilities/modalAction";
@@ -47,14 +52,14 @@ const REFRESH_SUBSCRIPTIONS_INTERVAL = 10000;
 const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string }) => {
   const t = useTranslations("common");
   const router = useRouter();
-  const {showToast} = useToast();
+  const {showToast, showErrorToast} = useToast();
   const {providers} = useProviders();
 
   const {filters, setFilters, resetFilters, isModified: areFiltersModified, savedFilters} = useFilters();
   const {showFilters, toggleFilters} = useFilterBarVisibility();
   const [debouncedFilters, setDebouncedFilters] = useState(filters);
   const {profile, profileIsLoading} = useProfile();
-  const {subscriptions, refreshSubscriptions} = useSubscriptions(profile);
+  const {subscriptions, refreshSubscriptions, updateFollowStatus} = useSubscriptions(profile);
   const {topics, refreshTopics} = useTopics(profile, profileIsLoading);
   const {
     subscription: selectedSubscription,
@@ -90,16 +95,26 @@ const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string })
     });
   }
 
-  const handleFollowSubscription = (subscriptionId: string) => {
-    followSubscription(subscriptionId).then(() => {
-      refreshSubscriptions();
-    });
+  const handleToggleDiscontinued = async (subscription: Subscription) => {
+    const shouldBeDiscontinued = !subscription.isDiscontinued;
+    try {
+      await setSubscriptionDiscontinued(subscription.uuid, shouldBeDiscontinued);
+    } catch {
+      showErrorToast(t("subscription_discontinued_change_failed"), subscription.name);
+      return;
+    }
+    refreshSubscriptions();
+    const message = shouldBeDiscontinued ? "subscription_marked_as_discontinued" : "subscription_marked_as_active";
+    showToast(t(message), subscription.name);
   }
 
-  const handleUnfollowSubscription = (subscriptionId: string) => {
-    unfollowSubscription(subscriptionId).then(() => {
-      refreshSubscriptions();
-    })
+  const handleFollowChange = async (subscription: Subscription, followed: boolean) => {
+    const changeFollow = followed ? followSubscription : unfollowSubscription;
+    if (await changeFollow(subscription.uuid)) {
+      updateFollowStatus(subscription, followed);
+    } else {
+      showErrorToast(t("subscription_follow_change_failed"), subscription.name);
+    }
   }
 
   useEffect(() => {
@@ -131,6 +146,7 @@ const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string })
       {!profileIsLoading && selectedSubscription &&
           <PageHeader
               title={subscriptionName}
+              titleBadge={selectedSubscription.isDiscontinued && <DiscontinuedBadge/>}
               media={<Avatar src={selectedSubscription.thumbnail} alt=""/>}
               subtitle={
                 <a href={subscriptionUrl} target="_blank" rel="noopener noreferrer"
@@ -148,8 +164,8 @@ const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string })
                 </div>
                 <FollowToggleButton followed={selectedSubscription.followed} isLoggedIn={isUserLogged}
                                     iconOnlyOnMobile={true}
-                                    onFollow={() => handleFollowSubscription(selectedSubscription.uuid)}
-                                    onUnfollow={() => handleUnfollowSubscription(selectedSubscription.uuid)}/>
+                                    onFollow={() => handleFollowChange(selectedSubscription, true)}
+                                    onUnfollow={() => handleFollowChange(selectedSubscription, false)}/>
                 <Dropdown label={t("more")} button={<EllipsisHorizontalIcon/>} width={"narrow"} position="end"
                           bottom={true} closeOnClickInside={true}>
                     <Menu>
@@ -162,6 +178,11 @@ const SubscriptionPageComponent = ({subscriptionId}: { subscriptionId: string })
                       {isUserLogged &&
                           <MenuAction icon={<RefreshIcon/>} label={t("refresh")}
                                       onClick={() => handleRefreshSubscription(selectedSubscription.uuid, selectedSubscription.name)}/>
+                      }
+                      {profile?.is_admin &&
+                          <MenuAction icon={selectedSubscription.isDiscontinued ? <PlayCircleIcon/> : <StopCircleIcon/>}
+                                      label={t(selectedSubscription.isDiscontinued ? "mark_as_active" : "mark_as_discontinued")}
+                                      onClick={() => handleToggleDiscontinued(selectedSubscription)}/>
                       }
                     </Menu>
                 </Dropdown>

@@ -30,6 +30,9 @@ from linkurator_core.application.subscriptions.import_spotify_subscriptions_hand
     ImportSpotifySubscriptionsHandler,
 )
 from linkurator_core.application.subscriptions.refresh_subscription_handler import RefreshSubscriptionHandler
+from linkurator_core.application.subscriptions.set_subscription_discontinued_handler import (
+    SetSubscriptionDiscontinuedHandler,
+)
 from linkurator_core.application.subscriptions.unfollow_subscription_handler import UnfollowSubscriptionHandler
 from linkurator_core.application.users.get_user_profile_handler import GetUserProfileHandler
 from linkurator_core.application.users.update_patreon_user_subscriptions_handler import (
@@ -40,6 +43,7 @@ from linkurator_core.domain.common.exceptions import (
     SpotifyAllowlistUnavailableError,
     SubscriptionAlreadyUpdatedError,
     SubscriptionNotFoundError,
+    UserIsNotAdminError,
 )
 from linkurator_core.domain.users.session import Session
 from linkurator_core.domain.users.user import User
@@ -95,6 +99,7 @@ def get_router(  # pylint: disable=too-many-statements
         get_subscription_items_handler: GetSubscriptionItemsHandler,
         delete_subscription_items_handler: DeleteSubscriptionItemsHandler,
         refresh_subscription_handler: RefreshSubscriptionHandler,
+        set_subscription_discontinued_handler: SetSubscriptionDiscontinuedHandler,
         update_user_subscriptions_handler: UpdateYoutubeUserSubscriptionsHandler | None,
         get_followed_subscriptions_items_handler: GetFollowedSubscriptionsItemsHandler,
         patreon_client: PatreonApiClient | None = None,
@@ -475,6 +480,52 @@ def get_router(  # pylint: disable=too-many-statements
         except SubscriptionAlreadyUpdatedError as error:
             msg = "Subscription already updated"
             raise default_responses.too_many_requests(msg) from error
+
+    async def _set_subscription_discontinued(
+            session: Session | None, subscription_id: UUID, is_discontinued: bool,
+    ) -> None:
+        if session is None:
+            raise default_responses.not_authenticated()
+
+        try:
+            await set_subscription_discontinued_handler.handle(
+                admin_id=session.user_id, subscription_id=subscription_id, is_discontinued=is_discontinued)
+        except UserIsNotAdminError as error:
+            msg = "Only administrators can change whether a subscription is discontinued"
+            raise default_responses.forbidden(msg) from error
+        except SubscriptionNotFoundError as error:
+            msg = "Subscription not found"
+            raise default_responses.not_found(msg) from error
+
+    @router.post("/{sub_id}/discontinued",
+                 status_code=status.HTTP_204_NO_CONTENT,
+                 responses={
+                     status.HTTP_401_UNAUTHORIZED: {"model": None},
+                     status.HTTP_403_FORBIDDEN: {"model": None},
+                     status.HTTP_404_NOT_FOUND: {"model": None},
+                 })
+    async def mark_subscription_as_discontinued(
+            sub_id: UUID,
+            session: Session | None = Depends(get_session),
+    ) -> EmptyResponse:
+        """Mark a subscription as discontinued, so its new items are no longer retrieved automatically."""
+        await _set_subscription_discontinued(session=session, subscription_id=sub_id, is_discontinued=True)
+        return EmptyResponse()
+
+    @router.delete("/{sub_id}/discontinued",
+                   status_code=status.HTTP_204_NO_CONTENT,
+                   responses={
+                       status.HTTP_401_UNAUTHORIZED: {"model": None},
+                       status.HTTP_403_FORBIDDEN: {"model": None},
+                       status.HTTP_404_NOT_FOUND: {"model": None},
+                   })
+    async def unmark_subscription_as_discontinued(
+            sub_id: UUID,
+            session: Session | None = Depends(get_session),
+    ) -> EmptyResponse:
+        """Remove the discontinued mark of a subscription, so its new items are retrieved automatically again."""
+        await _set_subscription_discontinued(session=session, subscription_id=sub_id, is_discontinued=False)
+        return EmptyResponse()
 
     @router.get("/{sub_id}/url",
                 status_code=status.HTTP_307_TEMPORARY_REDIRECT,

@@ -5,6 +5,7 @@ import NotificationsDropdown from "./NotificationsDropdown";
 
 type PageHeaderProps = {
   title: string;
+  titleBadge?: React.ReactNode;
   icon?: React.ReactNode;
   media?: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -14,7 +15,7 @@ type PageHeaderProps = {
 }
 
 const PageHeader = (
-  {title, icon, media, subtitle, actions, showNotifications = false, reserveScrollbarSpace = false}: PageHeaderProps
+  {title, titleBadge, icon, media, subtitle, actions, showNotifications = false, reserveScrollbarSpace = false}: PageHeaderProps
 ) => {
   const {profile} = useProfile();
   const showBell = showNotifications && !!profile;
@@ -27,9 +28,10 @@ const PageHeader = (
     })}>
       {media && <div className="shrink-0">{media}</div>}
       <div className="flex flex-col flex-1 min-w-0">
-        <h1 className="flex flex-row items-center gap-2 text-xl font-semibold leading-tight min-w-0">
+        <h1 className="flex flex-row items-center gap-2 text-xl font-semibold leading-tight min-w-0 [container-type:inline-size]">
           {icon && <span className="shrink-0 text-base-content/70">{icon}</span>}
           <span className="truncate">{title}</span>
+          {titleBadge}
         </h1>
         {subtitle && <div className="text-sm text-base-content/70 truncate">{subtitle}</div>}
       </div>

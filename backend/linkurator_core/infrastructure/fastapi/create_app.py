@@ -60,6 +60,9 @@ from linkurator_core.application.subscriptions.import_spotify_subscriptions_hand
     ImportSpotifySubscriptionsHandler,
 )
 from linkurator_core.application.subscriptions.refresh_subscription_handler import RefreshSubscriptionHandler
+from linkurator_core.application.subscriptions.set_subscription_discontinued_handler import (
+    SetSubscriptionDiscontinuedHandler,
+)
 from linkurator_core.application.subscriptions.unfollow_subscription_handler import UnfollowSubscriptionHandler
 from linkurator_core.application.topics.assign_subscription_to_user_topic_handler import (
     AssignSubscriptionToTopicHandler,
@@ -134,6 +137,7 @@ class Handlers:  # pylint: disable=too-many-instance-attributes
     get_subscription_items_handler: GetSubscriptionItemsHandler
     delete_subscription_items_handler: DeleteSubscriptionItemsHandler
     refresh_subscription_handler: RefreshSubscriptionHandler
+    set_subscription_discontinued_handler: SetSubscriptionDiscontinuedHandler
     get_user_profile_handler: GetUserProfileHandler
     edit_user_profile_handler: EditUserProfile
     find_user_handler: FindCuratorHandler
@@ -289,6 +293,7 @@ def create_app_from_handlers(handlers: Handlers, cors_origins: list[str] | None 
             get_subscription_items_handler=handlers.get_subscription_items_handler,
             delete_subscription_items_handler=handlers.delete_subscription_items_handler,
             refresh_subscription_handler=handlers.refresh_subscription_handler,
+            set_subscription_discontinued_handler=handlers.set_subscription_discontinued_handler,
             update_user_subscriptions_handler=handlers.update_youtube_user_subscriptions_handler,
             get_followed_subscriptions_items_handler=handlers.get_followed_subscriptions_items_handler,
             patreon_client=handlers.patreon_client,

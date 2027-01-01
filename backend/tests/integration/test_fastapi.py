@@ -109,6 +109,7 @@ def dummy_handlers() -> Handlers:
         get_subscription_items_handler=AsyncMock(),
         delete_subscription_items_handler=AsyncMock(),
         refresh_subscription_handler=AsyncMock(),
+        set_subscription_discontinued_handler=AsyncMock(),
         get_user_profile_handler=AsyncMock(),
         edit_user_profile_handler=AsyncMock(),
         find_user_handler=AsyncMock(),
@@ -695,6 +696,48 @@ def test_unfollow_subscription_returns_204(handlers: Handlers) -> None:
     response = client.delete("/subscriptions/36477a42-3874-45c8-9472-baab09204484/follow")
     assert response.status_code == 204
     assert response.content == b""
+
+
+@pytest.mark.parametrize(("method", "is_discontinued"), [("POST", True), ("DELETE", False)])
+def test_change_subscription_discontinued_mark_returns_204(
+        handlers: Handlers, method: str, is_discontinued: bool,
+) -> None:
+    dummy_handler = AsyncMock()
+    handlers.set_subscription_discontinued_handler = dummy_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+    subscription_id = uuid.UUID("36477a42-3874-45c8-9472-baab09204484")
+
+    response = client.request(method, f"/subscriptions/{subscription_id}/discontinued")
+
+    assert response.status_code == 204
+    dummy_handler.handle.assert_called_once_with(
+        admin_id=USER_UUID, subscription_id=subscription_id, is_discontinued=is_discontinued)
+
+
+@pytest.mark.parametrize(("error", "status_code"), [
+    (UserIsNotAdminError(), 403),
+    (SubscriptionNotFoundError(), 404),
+])
+def test_mark_subscription_as_discontinued_maps_errors(handlers: Handlers, error: Exception, status_code: int) -> None:
+    dummy_handler = AsyncMock()
+    dummy_handler.handle.side_effect = error
+    handlers.set_subscription_discontinued_handler = dummy_handler
+    client = TestClient(create_app_from_handlers(handlers), cookies={"token": "token"})
+
+    response = client.post("/subscriptions/36477a42-3874-45c8-9472-baab09204484/discontinued")
+
+    assert response.status_code == status_code
+
+
+def test_mark_subscription_as_discontinued_without_authentication_returns_401(handlers: Handlers) -> None:
+    dummy_validate_token = AsyncMock()
+    dummy_validate_token.handle.return_value = None
+    handlers.validate_token = dummy_validate_token
+    client = TestClient(create_app_from_handlers(handlers))
+
+    response = client.post("/subscriptions/36477a42-3874-45c8-9472-baab09204484/discontinued")
+
+    assert response.status_code == 401
 
 
 def test_import_opml_subscriptions_returns_200(handlers: Handlers) -> None:

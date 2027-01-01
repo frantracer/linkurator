@@ -108,3 +108,21 @@ async def test_calculate_subscription_refresh_period_is_24_hours_if_there_is_no_
         subscription_services=[])
 
     assert await handler.calculate_subscription_refresh_period_in_minutes(sub) == 60 * 24
+
+
+@pytest.mark.asyncio()
+async def test_handler_does_not_send_events_for_discontinued_subscriptions() -> None:
+    sub_repo_mock = AsyncMock(spec=SubscriptionRepository)
+    sub_repo_mock.find_latest_scan_before.return_value = [mock_sub(provider="youtube", is_discontinued=True)]
+    event_bus_mock = AsyncMock(spec=EventBusService)
+    user_repository_mock = AsyncMock(spec=UserRepository)
+    user_repository_mock.find_users_subscribed_to_subscription.return_value = [mock_user()]
+
+    handler = FindSubscriptionsWithOutdatedItemsHandler(
+        subscription_repository=sub_repo_mock,
+        event_bus=event_bus_mock,
+        user_repository=user_repository_mock,
+        subscription_services=[mock_subscription_service("youtube", 1)])
+    await handler.handle()
+
+    event_bus_mock.publish.assert_not_called()

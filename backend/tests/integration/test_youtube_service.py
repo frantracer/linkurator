@@ -358,6 +358,7 @@ async def test_youtube_service_returns_subscription_items() -> None:
         },
         description="channel_description",
         summary="",
+        is_discontinued=False,
     )
 
     video = YoutubeVideo(

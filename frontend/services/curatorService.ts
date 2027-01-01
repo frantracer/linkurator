@@ -3,11 +3,30 @@ import axios from "axios";
 import {apiPaths} from "../configuration";
 import {Topic} from "../entities/Topic";
 import {SubscriptionItem} from "../entities/SubscriptionItem";
-import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
-import {isBeingScanned, Subscription} from "../entities/Subscription";
+import {Subscription} from "../entities/Subscription";
+import {
+  mapJsonToSubscription,
+  mapJsonToSubscriptionItemsResponse,
+  SubscriptionItemListJson,
+  SubscriptionJson,
+  SubscriptionListJson
+} from "./subscriptionService";
 import {InteractionFilter} from "./common";
 import {CuratorSuggestions, emptyCuratorSuggestions} from "../entities/CuratorSuggestions";
-import {mapJsonToTopic} from "./topicService";
+import {mapJsonToTopic, TopicJson} from "./topicService";
+
+type TopicSuggestionJson = {
+  topic: TopicJson;
+  shared_subscription_ids: string[];
+  candidate_subscription_ids: string[];
+  matching_user_topic_id: string | null;
+}
+
+type CuratorSuggestionsJson = {
+  common_subscription_ids: string[];
+  topics: TopicSuggestionJson[];
+  subscriptions: SubscriptionJson[];
+}
 
 export type CuratorItemsResponse = {
   elements: SubscriptionItem[];
@@ -110,9 +129,9 @@ export async function getCuratorSubscriptions(curatorId: string | null): Promise
   const {
     data,
     status
-  } = await axios.get(apiPaths.curatorSubscriptions(curatorId), {withCredentials: true});
+  } = await axios.get<SubscriptionListJson>(apiPaths.curatorSubscriptions(curatorId), {withCredentials: true});
   if (status === 200) {
-    return (data.elements || []).map(mapJsonToSubscription);
+    return data.elements.map(mapJsonToSubscription);
   } else {
     console.error("Error retrieving curator subscriptions", data);
     return [];
@@ -127,14 +146,14 @@ export async function getCuratorSuggestions(curatorId: string | null): Promise<C
   const {
     data,
     status
-  } = await axios.get(apiPaths.curatorSuggestions(curatorId), {withCredentials: true});
+  } = await axios.get<CuratorSuggestionsJson>(apiPaths.curatorSuggestions(curatorId), {withCredentials: true});
   if (status !== 200) {
     throw new Error("Error retrieving curator suggestions");
   }
 
   return {
     commonSubscriptionIds: data.common_subscription_ids,
-    topics: data.topics.map((suggestion: Record<string, any>) => ({
+    topics: data.topics.map((suggestion) => ({
       topic: mapJsonToTopic(suggestion.topic),
       sharedSubscriptionIds: suggestion.shared_subscription_ids,
       candidateSubscriptionIds: suggestion.candidate_subscription_ids,
@@ -143,17 +162,6 @@ export async function getCuratorSuggestions(curatorId: string | null): Promise<C
     subscriptions: data.subscriptions.map(mapJsonToSubscription),
   };
 }
-
-const mapJsonToSubscription = (json: Record<string, any>): Subscription => ({
-  uuid: json.uuid,
-  name: json.name,
-  url: json.url,
-  thumbnail: json.thumbnail,
-  provider: json.provider,
-  topicUuid: json.topic_uuid,
-  followed: json.followed,
-  isBeingScanned: isBeingScanned(json.scanned_at),
-});
 
 export async function getCuratorItems(
   curatorId: string | null,
@@ -177,10 +185,10 @@ export async function getCuratorItems(
   const {
     data,
     status
-  } = await axios.get<CuratorItemsResponse>(url, {withCredentials: true});
+  } = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
 
   if (status === 200) {
-    const response = mapJsonToCuratorItemsResponse(data);
+    const response = mapJsonToSubscriptionItemsResponse(data);
     return {elements: response.elements, nextPage: response.nextPage};
   } else {
     console.error("Error retrieving curator items", data);
@@ -201,9 +209,9 @@ export async function getFollowedCuratorsItems(
   const url = apiPaths.followedCuratorsItems() + "?" + searchParam + minDurationParam + maxDurationParam + pageSizeParam;
 
   try {
-    const {data, status} = await axios.get<CuratorItemsResponse>(url, {withCredentials: true});
+    const {data, status} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
-      return mapJsonToCuratorItemsResponse(data);
+      return mapJsonToSubscriptionItemsResponse(data);
     }
     console.error("Error retrieving followed curators items", data);
   } catch (error) {
@@ -216,61 +224,12 @@ export async function getCuratorItemsFromUrl(url: URL): Promise<CuratorItemsResp
   const {
     data,
     status
-  } = await axios.get<CuratorItemsResponse>(url.toString(), {withCredentials: true});
+  } = await axios.get<SubscriptionItemListJson>(url.toString(), {withCredentials: true});
   if (status === 200) {
-    const response = mapJsonToCuratorItemsResponse(data);
+    const response = mapJsonToSubscriptionItemsResponse(data);
     return {elements: response.elements, nextPage: response.nextPage};
   } else {
     console.error("Error retrieving curator items", data);
     return {elements: [], nextPage: undefined};
   }
-}
-
-const mapJsonToCuratorItemsResponse = (json: Record<string, any>): CuratorItemsResponse => {
-  let nextPage: URL | undefined = undefined;
-  if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
-  }
-
-  return {
-    elements: json.elements.map((element: Record<string, any>) => {
-      const published_at = new Date(element.published_at);
-      if (isNaN(published_at.getTime())) {
-        throw new Error("Published at is not a valid date");
-      }
-      return {
-        uuid: element.uuid,
-        name: element.name,
-        url: element.url,
-        thumbnail: element.thumbnail,
-        published_at: new Date(element.published_at),
-        subscription_uuid: element.subscription_uuid,
-        subscription: {
-          uuid: element.subscription.uuid,
-          name: element.subscription.name,
-          url: element.subscription.url,
-          thumbnail: element.subscription.thumbnail,
-          provider: element.subscription.provider,
-          topicUuid: element.subscription.topic_uuid,
-          followed: element.subscription.followed,
-          isBeingScanned: isBeingScanned(element.subscription.scanned_at),
-        },
-        recommended: element.recommended,
-        discouraged: element.discouraged,
-        viewed: element.viewed,
-        hidden: element.hidden,
-        duration: element.duration,
-        recommended_by: (element.recommended_by || []).map((r: Record<string, any>) => ({
-          curator: {
-            id: r.curator.id,
-            username: r.curator.username,
-            avatar_url: r.curator.avatar_url,
-            followed: r.curator.followed,
-          },
-          created_at: new Date(r.created_at),
-        })),
-      };
-    }),
-    nextPage: nextPage,
-  };
 }

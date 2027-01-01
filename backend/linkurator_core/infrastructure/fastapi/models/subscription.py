@@ -50,10 +50,12 @@ class SubscriptionSchema(BaseModel):
     created_at: Iso8601Datetime
     scanned_at: Iso8601Datetime
     followed: bool
+    is_discontinued: bool
 
     @classmethod
     def from_domain_subscription(cls, subscription: Subscription, user: User | None) -> SubscriptionSchema:
         followed = False if user is None else subscription.uuid in user.get_subscriptions()
         return cls(uuid=subscription.uuid, name=subscription.name, url=subscription.url,
                    thumbnail=subscription.thumbnail, created_at=subscription.created_at,
-                   scanned_at=subscription.scanned_at, followed=followed, provider=subscription.provider)
+                   scanned_at=subscription.scanned_at, followed=followed, provider=subscription.provider,
+                   is_discontinued=subscription.is_discontinued)

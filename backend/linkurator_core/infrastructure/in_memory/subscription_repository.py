@@ -44,7 +44,18 @@ class InMemorySubscriptionRepository(SubscriptionRepository):
         if existing_sub is None or (
             existing_sub is not None and existing_sub.uuid == subscription.uuid
         ):
-            self.subscriptions[subscription.uuid] = subscription
+            updated_sub = subscription.model_copy()
+            stored_sub = self.subscriptions.get(subscription.uuid)
+            if stored_sub is not None:
+                updated_sub.is_discontinued = stored_sub.is_discontinued
+            self.subscriptions[subscription.uuid] = updated_sub
+
+    async def set_discontinued(self, subscription_id: UUID, is_discontinued: bool) -> None:
+        stored_sub = self.subscriptions.get(subscription_id)
+        if stored_sub is not None:
+            updated_sub = stored_sub.model_copy()
+            updated_sub.is_discontinued = is_discontinued
+            self.subscriptions[subscription_id] = updated_sub
 
     async def find_by_url(self, url: AnyUrl) -> Subscription | None:
         return self._find_by_url(url)

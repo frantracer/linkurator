@@ -70,6 +70,20 @@ export const EyeSlashIcon = () => {
   )
 }
 
+export const StopCircleIcon = () => (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="size-5 shrink-0">
+    <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.75"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </svg>
+)
+
+export const PlayCircleIcon = () => (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="size-5 shrink-0">
+    <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.75"/>
+    <path d="M9 7l8 5-8 5Z"/>
+  </svg>
+)
+
 export const ArchiveBoxIcon = () => {
   return (
     <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor"

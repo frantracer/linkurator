@@ -92,6 +92,7 @@ const apiPaths = {
   subscriptionItems: (subscriptionId: string): string => apiUrl(`/subscriptions/${subscriptionId}/items`),
   subscriptionRefresh: (subscriptionId: string): string => apiUrl(`/subscriptions/${subscriptionId}/refresh`),
   subscriptionFollow: (subscriptionId: string): string => apiUrl(`/subscriptions/${subscriptionId}/follow`),
+  subscriptionDiscontinued: (subscriptionId: string): string => apiUrl(`/subscriptions/${subscriptionId}/discontinued`),
 
   item: (itemId: string): string => apiUrl(`/items/${itemId}`),
   itemInteraction: (itemId: string, interactionType: string): string =>

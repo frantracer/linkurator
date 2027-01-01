@@ -2,6 +2,11 @@ import {useQuery} from '@tanstack/react-query';
 import {Subscription} from '../entities/Subscription';
 import {getSubscription} from '../services/subscriptionService';
 
+export const subscriptionQueryKeys = {
+  all: ['subscription'],
+  byId: (subscriptionId: string | undefined) => ['subscription', subscriptionId],
+};
+
 type subscriptionState = {
   subscription: Subscription | null;
   isSubscriptionLoading: boolean;
@@ -9,32 +14,23 @@ type subscriptionState = {
 }
 
 const useSubscription = (subscriptionId: string | undefined, subscriptions: Subscription[]): subscriptionState => {
-  const fetchSubscriptions = async () => {
-    if (subscriptionId) {
-      const subscriptionFromCache = subscriptions.find((subscription) => subscription.uuid === subscriptionId);
-      if (subscriptionFromCache) {
-        return subscriptionFromCache;
-      }
-      const subscriptionFromApi = await getSubscription(subscriptionId);
-      if (subscriptionFromApi) {
-        return subscriptionFromApi;
-      }
-      throw new Error("Subscription not found");
-    }
-    return null;
-  };
-
-  const {data: subscription = null, isLoading, isError} = useQuery({
-    queryKey: ['subscription', subscriptionId, subscriptions],
-    queryFn: fetchSubscriptions,
-    staleTime: 60000,
+  const followedSubscription = subscriptions.find(subscription => subscription.uuid === subscriptionId);
+  const {data, isLoading, isError} = useQuery({
+    queryKey: subscriptionQueryKeys.byId(subscriptionId),
+    enabled: !!subscriptionId && !followedSubscription,
+    queryFn: async () => {
+      if (!subscriptionId) return null;
+      const subscription = await getSubscription(subscriptionId);
+      if (!subscription) throw new Error("Subscription not found");
+      return subscription;
+    },
     retry: false,
   });
 
   return {
-    subscription: subscription,
-    isSubscriptionLoading: isLoading,
-    isSubscriptionError: isError,
+    subscription: followedSubscription ?? data ?? null,
+    isSubscriptionLoading: !followedSubscription && isLoading,
+    isSubscriptionError: !followedSubscription && !data && isError,
   };
 };
 

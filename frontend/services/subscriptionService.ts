@@ -15,7 +15,65 @@ export type SubscriptionItemsResponse = {
   nextPage: URL | undefined;
 }
 
-export const mapJsonItemToSubscriptionItem = (json: Record<string, any>): SubscriptionItem => {
+export type SubscriptionJson = {
+  uuid: string;
+  name: string;
+  url: string;
+  thumbnail: string;
+  provider: string;
+  scanned_at: string;
+  followed: boolean;
+  is_discontinued: boolean;
+}
+
+export type SubscriptionListJson = {
+  elements: SubscriptionJson[];
+}
+
+type RecommendedByJson = {
+  curator: {
+    id: string;
+    username: string;
+    avatar_url: string;
+    followed: boolean;
+  };
+  created_at: string;
+}
+
+export type SubscriptionItemJson = {
+  uuid: string;
+  name: string;
+  url: string;
+  thumbnail: string;
+  published_at: string;
+  subscription_uuid: string;
+  subscription: SubscriptionJson;
+  recommended: boolean;
+  discouraged: boolean;
+  viewed: boolean;
+  hidden: boolean;
+  duration: number | null;
+  recommended_by: RecommendedByJson[];
+}
+
+export type SubscriptionItemListJson = {
+  elements: SubscriptionItemJson[];
+  next_page: string | null;
+}
+
+export const mapJsonToSubscription = (json: SubscriptionJson): Subscription => ({
+  uuid: json.uuid,
+  name: json.name,
+  url: json.url,
+  thumbnail: json.thumbnail,
+  provider: json.provider,
+  followed: json.followed,
+  // Discontinued subscriptions are not scanned automatically, so the page would wait for the scan forever
+  isBeingScanned: isBeingScanned(json.scanned_at) && !json.is_discontinued,
+  isDiscontinued: json.is_discontinued,
+});
+
+export const mapJsonItemToSubscriptionItem = (json: SubscriptionItemJson): SubscriptionItem => {
   const published_at = new Date(json.published_at);
   if (isNaN(published_at.getTime())) {
     throw new Error("Published at is not a valid date");
@@ -25,24 +83,15 @@ export const mapJsonItemToSubscriptionItem = (json: Record<string, any>): Subscr
     name: json.name,
     url: json.url,
     thumbnail: json.thumbnail,
-    published_at: new Date(json.published_at),
+    published_at: published_at,
     subscription_uuid: json.subscription_uuid,
-    subscription: {
-      uuid: json.subscription.uuid,
-      name: json.subscription.name,
-      url: json.subscription.url,
-      thumbnail: json.subscription.thumbnail,
-      provider: json.subscription.provider,
-      topicUuid: json.subscription.topic_uuid,
-      followed: json.subscription.followed,
-      isBeingScanned: isBeingScanned(json.subscription.scanned_at),
-    },
+    subscription: mapJsonToSubscription(json.subscription),
     recommended: json.recommended,
     discouraged: json.discouraged,
     viewed: json.viewed,
     hidden: json.hidden,
-    duration: json.duration,
-    recommended_by: (json.recommended_by || []).map((r: Record<string, any>) => ({
+    duration: json.duration ?? undefined,
+    recommended_by: json.recommended_by.map((r) => ({
       curator: {
         id: r.curator.id,
         username: r.curator.username,
@@ -54,35 +103,22 @@ export const mapJsonItemToSubscriptionItem = (json: Record<string, any>): Subscr
   };
 }
 
-const mapJsonToSubscriptionItemsResponse = (json: Record<string, any>): SubscriptionItemsResponse => {
+export const mapJsonToSubscriptionItemsResponse = (json: SubscriptionItemListJson): SubscriptionItemsResponse => {
   return {
-    elements: json.elements.map((element: Record<string, any>) => {
-      return mapJsonItemToSubscriptionItem(element);
-    }),
+    elements: json.elements.map(mapJsonItemToSubscriptionItem),
     nextPage: json.next_page ? replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base())) : undefined,
   };
 }
 
-const mapJsonToSubscriptionResponse = (json: Record<string, any>): SubscriptionResponse => {
+const mapJsonToSubscriptionResponse = (json: SubscriptionListJson): SubscriptionResponse => {
   return {
-    elements: json.elements.map((element: Record<string, any>) => {
-      return {
-        uuid: element.uuid,
-        name: element.name,
-        url: element.url,
-        thumbnail: element.thumbnail,
-        provider: element.provider,
-        topicUuid: element.topic_uuid,
-        followed: element.followed,
-        isBeingScanned: isBeingScanned(element.scanned_at),
-      };
-    }),
+    elements: json.elements.map(mapJsonToSubscription),
   };
 }
 
 export async function getSubscriptions(): Promise<Subscription[]> {
   let subscriptions: Subscription[] = []
-  const {data, status} = await axios.get(apiPaths.subscriptions(), {withCredentials: true});
+  const {data, status} = await axios.get<SubscriptionListJson>(apiPaths.subscriptions(), {withCredentials: true});
   if (status === 200) {
     const response = mapJsonToSubscriptionResponse(data);
     subscriptions = response.elements;
@@ -98,7 +134,7 @@ export async function getSubscriptionsByNameOrUrl(nameOrUrl: string, provider?: 
   if (provider) {
     url += "&provider=" + provider;
   }
-  const {data, status} = await axios.get(url, {withCredentials: true});
+  const {data, status} = await axios.get<SubscriptionListJson>(url, {withCredentials: true});
   if (status === 200) {
     const response = mapJsonToSubscriptionResponse(data);
     subscriptions = response.elements;
@@ -111,18 +147,9 @@ export async function getSubscriptionsByNameOrUrl(nameOrUrl: string, provider?: 
 export async function getSubscription(uuid: string): Promise<Subscription | undefined> {
   try {
     const url = apiPaths.subscription(uuid);
-    const response = await axios.get(url, {withCredentials: true});
+    const response = await axios.get<SubscriptionJson>(url, {withCredentials: true});
     if (response.status === 200) {
-      return {
-        uuid: response.data.uuid,
-        name: response.data.name,
-        url: response.data.url,
-        topicUuid: response.data.topic_uuid,
-        provider: response.data.provider,
-        followed: response.data.followed,
-        thumbnail: response.data.thumbnail,
-        isBeingScanned: Date.parse(response.data.scanned_at) < 946684800000, // It was scanned before 2000-01-01
-      };
+      return mapJsonToSubscription(response.data);
     }
   } catch (error: any) {
     console.error("Error retrieving subscription", error);
@@ -146,7 +173,7 @@ export async function getSubscriptionItems(
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
     const url = apiPaths.subscriptionItems(uuid) + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam;
-    const {status, data} = await axios.get(url, {withCredentials: true});
+    const {status, data} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
       const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;
@@ -162,7 +189,7 @@ export async function getSubscriptionItemsFromUrl(url: URL): Promise<Subscriptio
   let items: SubscriptionItem[] = []
   let nextPage: URL | undefined = undefined;
   try {
-    const {status, data} = await axios.get(url.toString(), {withCredentials: true});
+    const {status, data} = await axios.get<SubscriptionItemListJson>(url.toString(), {withCredentials: true});
     if (status === 200) {
       const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;
@@ -177,7 +204,7 @@ export async function getSubscriptionItemsFromUrl(url: URL): Promise<Subscriptio
 export async function getItem(uuid: string): Promise<SubscriptionItem | undefined> {
   try {
     const url = apiPaths.item(uuid);
-    const response = await axios.get(url, {withCredentials: true});
+    const response = await axios.get<SubscriptionItemJson>(url, {withCredentials: true});
     if (response.status === 200) {
       return mapJsonItemToSubscriptionItem(response.data);
     }
@@ -255,6 +282,15 @@ export async function refreshSubscription(uuid: string): Promise<boolean> {
   return false;
 }
 
+export async function setSubscriptionDiscontinued(uuid: string, isDiscontinued: boolean): Promise<void> {
+  const url = apiPaths.subscriptionDiscontinued(uuid);
+  if (isDiscontinued) {
+    await axios.post(url, {}, {withCredentials: true});
+  } else {
+    await axios.delete(url, {withCredentials: true});
+  }
+}
+
 export async function followSubscription(uuid: string): Promise<boolean> {
   try {
     const url = apiPaths.subscriptionFollow(uuid);
@@ -297,7 +333,7 @@ export async function getFollowedSubscriptionsItems(
     const maxDurationParam = maxDuration !== undefined ? "&max_duration=" + maxDuration : "";
     const url = apiPaths.subscriptionsItems() + "?page_size=" + pageSize + searchParam +
       interactionsParam + minDurationParam + maxDurationParam;
-    const {status, data} = await axios.get(url, {withCredentials: true});
+    const {status, data} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
       const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;

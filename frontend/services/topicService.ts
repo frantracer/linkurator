@@ -5,7 +5,7 @@ import {SubscriptionItem} from "../entities/SubscriptionItem";
 import {replaceBaseUrl} from "../utilities/replaceBaseUrl";
 import {ITEMS_PER_PAGE} from "../utilities/constants";
 import {InteractionFilter} from "./common";
-import {isBeingScanned} from "../entities/Subscription";
+import {mapJsonToSubscriptionItemsResponse, SubscriptionItemListJson} from "./subscriptionService";
 
 export type TopicResponse = {
   elements: Topic[];
@@ -117,9 +117,9 @@ export async function getTopicItems(
     const excludedSubscriptionsParam = excludedSubscriptions.length > 0 ? "&excluded_subscriptions=" + excludedSubscriptions.join(",") : "";
     const url = apiPaths.topicItems(uuid) + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam + excludedSubscriptionsParam;
-    const {data, status} = await axios.get(url, {withCredentials: true});
+    const {data, status} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
-      const response = mapJsonToTopicItemsResponse(data);
+      const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;
       nextPage = response.nextPage;
     }
@@ -146,9 +146,9 @@ export async function getFavoriteTopicsItems(
     const excludedSubscriptionsParam = excludedSubscriptions.length > 0 ? "&excluded_subscriptions=" + excludedSubscriptions.join(",") : "";
     const url = apiPaths.favoriteTopicsItems() + "?page_size=" + ITEMS_PER_PAGE + searchParam +
       interactionsParam + minDurationParam + maxDurationParam + excludedSubscriptionsParam;
-    const {data, status} = await axios.get(url, {withCredentials: true});
+    const {data, status} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
-      const response = mapJsonToTopicItemsResponse(data);
+      const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;
       nextPage = response.nextPage;
     }
@@ -162,9 +162,9 @@ export async function getTopicItemsFromUrl(url: string): Promise<TopicItemsRespo
   let items: SubscriptionItem[] = []
   let nextPage = undefined;
   try {
-    const {data, status} = await axios.get(url, {withCredentials: true});
+    const {data, status} = await axios.get<SubscriptionItemListJson>(url, {withCredentials: true});
     if (status === 200) {
-      const response = mapJsonToTopicItemsResponse(data);
+      const response = mapJsonToSubscriptionItemsResponse(data);
       items = response.elements;
       nextPage = response.nextPage;
     }
@@ -231,7 +231,22 @@ export async function unfavoriteTopic(uuid: string): Promise<void> {
   }
 }
 
-export const mapJsonToTopic = (json: Record<string, any>): Topic => ({
+export type TopicJson = {
+  uuid: string;
+  name: string;
+  subscriptions_ids: string[];
+  is_owner: boolean;
+  followed: boolean;
+  is_favorite: boolean;
+  curator: {
+    id: string;
+    username: string;
+    avatar_url: string;
+    followed: boolean;
+  };
+}
+
+export const mapJsonToTopic = (json: TopicJson): Topic => ({
   uuid: json.uuid,
   name: json.name,
   subscriptions_ids: json.subscriptions_ids,
@@ -255,54 +270,5 @@ const mapJsonToTopicResponse = (json: Record<string, any>): TopicResponse => {
   return {
     elements: json.elements.map(mapJsonToTopic),
     next_page: nextPage,
-  };
-}
-
-const mapJsonToTopicItemsResponse = (json: Record<string, any>): TopicItemsResponse => {
-  let nextPage: URL | undefined = undefined;
-  if (json.next_page) {
-    nextPage = replaceBaseUrl(new URL(json.next_page), new URL(apiPaths.base()));
-  }
-
-  return {
-    elements: json.elements.map((element: Record<string, any>) => {
-      const published_at = new Date(element.published_at);
-      if (isNaN(published_at.getTime())) {
-        throw new Error("Published at is not a valid date");
-      }
-      return {
-        uuid: element.uuid,
-        name: element.name,
-        url: element.url,
-        thumbnail: element.thumbnail,
-        published_at: new Date(element.published_at),
-        subscription_uuid: element.subscription_uuid,
-        subscription: {
-          uuid: element.subscription.uuid,
-          name: element.subscription.name,
-          url: element.subscription.url,
-          thumbnail: element.subscription.thumbnail,
-          topicUuid: element.subscription.topic_uuid,
-          provider: element.subscription.provider,
-          followed: element.subscription.followed,
-          isBeingScanned: isBeingScanned(element.subscription.scanned_at),
-        },
-        recommended: element.recommended,
-        discouraged: element.discouraged,
-        viewed: element.viewed,
-        hidden: element.hidden,
-        duration: element.duration,
-        recommended_by: (element.recommended_by || []).map((r: Record<string, any>) => ({
-          curator: {
-            id: r.curator.id,
-            username: r.curator.username,
-            avatar_url: r.curator.avatar_url,
-            followed: r.curator.followed,
-          },
-          created_at: new Date(r.created_at),
-        })),
-      };
-    }),
-    nextPage: nextPage,
   };
 }
