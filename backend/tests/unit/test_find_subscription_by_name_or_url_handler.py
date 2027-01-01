@@ -32,6 +32,24 @@ async def test_find_subscription_by_url() -> None:
 
 
 @pytest.mark.asyncio()
+async def test_find_registered_subscription_by_url_when_the_provider_cannot_fetch_it() -> None:
+    sub_repo = InMemorySubscriptionRepository()
+    sub = mock_sub()
+    await sub_repo.add(sub)
+
+    sub_service = AsyncMock(spec=SubscriptionService)
+    sub_service.get_subscription_from_url.return_value = None
+
+    event_bus = AsyncMock(spec=EventBusService)
+
+    handler = FindSubscriptionsByNameOrUrlHandler(sub_repo, sub_service, event_bus)
+
+    assert await handler.handle(str(sub.url)) == [sub]
+    assert await handler.handle(str(sub.url), provider=sub.provider) == [sub]
+    assert await handler.handle(str(sub.url), provider="another-provider") == []
+
+
+@pytest.mark.asyncio()
 async def test_find_subscription_by_name() -> None:
     sub_repo = InMemorySubscriptionRepository()
     sub = mock_sub()

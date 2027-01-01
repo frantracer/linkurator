@@ -42,6 +42,10 @@ class FindSubscriptionsByNameOrUrlHandler:
 
             return existing_subs
 
+        registered_sub = await self.subscription_repository.find_by_url(url)
+        if registered_sub is not None and provider in (None, registered_sub.provider):
+            return [registered_sub]
+
         sub = await self.subscription_service.get_subscription_from_url(url, provider=provider)
         if sub is not None:
             return [await self.get_or_create_subscription(sub)]
