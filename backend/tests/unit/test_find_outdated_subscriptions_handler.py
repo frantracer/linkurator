@@ -39,3 +39,19 @@ async def test_handler_sends_two_events_if_there_are_two_outdated_subscriptions(
     assert isinstance(arg2, SubscriptionBecameOutdatedEvent)
 
     assert {sub1.uuid, sub2.uuid}.issubset({arg1.subscription_id, arg2.subscription_id})
+
+
+@pytest.mark.asyncio()
+async def test_handler_does_not_send_events_for_discontinued_subscriptions() -> None:
+    subscription_repository = InMemorySubscriptionRepository()
+    discontinued_sub = mock_sub(is_discontinued=True)
+    discontinued_sub.updated_at = datetime.datetime.now(tz=datetime.timezone.utc) - datetime.timedelta(hours=25)
+    await subscription_repository.add(discontinued_sub)
+
+    event_bus_mock = MagicMock(spec=EventBusService)
+    handler = FindOutdatedSubscriptionsHandler(
+        subscription_repository=subscription_repository,
+        event_bus=event_bus_mock)
+    await handler.handle()
+
+    event_bus_mock.publish.assert_not_called()

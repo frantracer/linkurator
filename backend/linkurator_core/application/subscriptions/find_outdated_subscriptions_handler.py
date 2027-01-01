@@ -28,5 +28,8 @@ class FindOutdatedSubscriptionsHandler:
         outdated_subscriptions = await self.subscription_repository.find(filter_criteria)
 
         for subscription in outdated_subscriptions:
+            if subscription.is_discontinued:
+                continue
+
             logging.info("Found outdated subscription: %s - %s", subscription.uuid, subscription.name)
             await self.event_bus.publish(SubscriptionBecameOutdatedEvent.new(subscription.uuid))
