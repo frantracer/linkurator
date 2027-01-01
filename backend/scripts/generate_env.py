@@ -24,6 +24,7 @@ def main() -> None:
         "RABBITMQ_USER": rabbitmq.user,
         "RABBITMQ_PASS": rabbitmq.password,
         "RABBITMQ_PORT": str(rabbitmq.port),
+        "COMPOSE_PROFILES": "infra" if vpn.enabled else "",
         "VPN_PROFILE": "infra" if vpn.enabled else "vpn-disabled",
         "WIREGUARD_PRIVATE_KEY": vpn.wireguard_private_key,
         "WIREGUARD_ADDRESSES": vpn.wireguard_addresses,
